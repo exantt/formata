@@ -1,6 +1,8 @@
 # Formata — Автономный конвертер файлов
 
 > 🌐 **Онлайн-версия (PWA для Android, iPhone, Mac и Windows):** https://exantt.github.io/formata/
+>
+> 💾 **Установщик для Windows (`.exe` / `.msi`):** https://github.com/exantt/formata/releases/latest
 
 **Formata** — локальный десктопный и мобильный конвертер файлов без интернета, серверов и сторонних офисных пакетов. Построен на **Tauri v2 (Rust + React/TypeScript/Vite)** с расчётом на работу под **Windows** сейчас и лёгкую сборку под **Android** в дальнейшем.
 
@@ -36,6 +38,9 @@ cargo test --manifest-path src-tauri/Cargo.toml
 # Сборка приложения под Windows
 npm run build
 npx tauri build
+
+# Повысить версию (+1 patch: 1.0.0 → 1.0.1) перед следующим релизом
+npm run version:bump
 ```
 
 ## Браузерная PWA-версия (Android, iPhone, Mac, Windows)

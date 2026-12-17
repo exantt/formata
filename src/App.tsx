@@ -162,6 +162,14 @@ export function App() {
       </main>
 
       <FormatsModal open={formatsOpen} onClose={() => setFormatsOpen(false)} />
+
+      <div
+        aria-label={`Версия приложения ${__APP_VERSION__}`}
+        className="font-mono-tabular pointer-events-none fixed right-3 z-20 select-none rounded-lg border border-[var(--border-subtle)] bg-[rgba(20,20,19,0.72)] px-2 py-0.5 text-[11px] text-[var(--ink-muted)] backdrop-blur-sm"
+        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      >
+        v{__APP_VERSION__}
+      </div>
     </div>
   );
 }
