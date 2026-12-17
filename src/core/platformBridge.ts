@@ -8,7 +8,10 @@ import {
   isImageFormat,
   normalizeExtension,
 } from './formats';
-import { convertDocumentBytes } from './converters/documentEngine';
+import {
+  AssetInlineProgress,
+  convertDocumentBytes,
+} from './converters/documentEngine';
 import {
   pngBytesToIcoBytes,
   rgbaToBmpBytes,
@@ -26,6 +29,8 @@ export interface SelectedFileItem {
   size: number;
   path?: string;
   browserFile?: File;
+  assetResolver?: (assetRef: string, targetFormat: FormatId) => Promise<string | null>;
+  includeRemoteAssets?: boolean;
 }
 
 export interface ConvertOutputRecord {
@@ -333,6 +338,32 @@ export async function pickOutputDirectory(): Promise<string | null> {
   return typeof selected === 'string' ? selected : null;
 }
 
+export async function getDefaultOutputDir(): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await invoke<string | null>('get_default_output_dir');
+  } catch {
+    return null;
+  }
+}
+
+async function saveOutputBytesInTauri(
+  fileName: string,
+  targetExt: string,
+  bytes: Uint8Array,
+  settings: ConversionJobSettings,
+  suffix: string | null = null,
+): Promise<ConvertOutputRecord> {
+  return invoke<ConvertOutputRecord>('save_converted_bytes', {
+    fileName,
+    targetExt,
+    bytes: Array.from(bytes),
+    outputDir: settings.outputDir,
+    overwrite: settings.overwrite,
+    suffix,
+  });
+}
+
 export async function subscribeTauriFileDrop(
   onDrop: (items: SelectedFileItem[]) => void,
   onDragHover: (hovering: boolean) => void,
@@ -372,13 +403,15 @@ export async function convertSingleItem(
   item: SelectedFileItem,
   targetFormat: FormatId,
   settings: ConversionJobSettings,
+  onAssetProgress?: (progress: AssetInlineProgress) => void,
 ): Promise<ConvertOutputRecord[]> {
   const sourceNorm = normalizeExtension(item.ext);
   if (!sourceNorm) {
     throw new Error(`Неподдерживаемый исходный формат: .${item.ext}`);
   }
 
-  const tauri = isTauriRuntime() && Boolean(item.path);
+  const inTauri = isTauriRuntime();
+  const hasLocalSource = inTauri && Boolean(item.path);
 
   if (
     isImageFormat(sourceNorm) &&
@@ -388,7 +421,7 @@ export async function convertSingleItem(
       targetFormat === 'bmp' ||
       targetFormat === 'ico')
   ) {
-    if (tauri && item.path) {
+    if (hasLocalSource && item.path) {
       const res = await invoke<{
         outputPath: string;
         outputName: string;
@@ -413,6 +446,10 @@ export async function convertSingleItem(
       targetFormat,
       settings.image,
     );
+    if (inTauri) {
+      const saved = await saveOutputBytesInTauri(item.name, targetFormat, outBytes, settings);
+      return [saved];
+    }
     const outName = replaceExt(item.name, targetFormat);
     const dl = triggerBrowserDownload(outBytes, outName, targetFormat);
     return [
@@ -429,7 +466,7 @@ export async function convertSingleItem(
 
   if (isImageFormat(sourceNorm) && targetFormat === 'pdf') {
     let prepared: PdfImageInput;
-    if (tauri && item.path) {
+    if (hasLocalSource && item.path) {
       const res = await invoke<{
         dataBase64: string;
         format: 'png' | 'jpeg';
@@ -452,7 +489,7 @@ export async function convertSingleItem(
     }
 
     const pdfBytes = await imagesToPdfBytes([prepared], settings.pdf);
-    if (tauri && item.path) {
+    if (hasLocalSource && item.path) {
       const saved = await invoke<{
         outputPath: string;
         outputName: string;
@@ -465,6 +502,10 @@ export async function convertSingleItem(
         overwrite: settings.overwrite,
         suffix: null,
       });
+      return [saved];
+    }
+    if (inTauri) {
+      const saved = await saveOutputBytesInTauri(item.name, 'pdf', pdfBytes, settings);
       return [saved];
     }
     const outName = replaceExt(item.name, 'pdf');
@@ -483,8 +524,9 @@ export async function convertSingleItem(
 
   const sourceBytes = await readSourceBytes(item);
   const title = item.name.replace(/\.[^.]+$/, '');
-  const resolveAsset =
-    tauri && item.path
+  const resolveAsset = item.assetResolver
+    ? (assetRef: string) => item.assetResolver!(assetRef, targetFormat)
+    : hasLocalSource && item.path
       ? (assetRef: string) =>
           invoke<string | null>('resolve_local_asset_data_uri', {
             sourcePath: item.path,
@@ -498,11 +540,15 @@ export async function convertSingleItem(
     title,
     settings.pdf,
     resolveAsset,
+    {
+      includeRemote: Boolean(item.includeRemoteAssets),
+      onProgress: onAssetProgress,
+    },
   );
 
   const records: ConvertOutputRecord[] = [];
   for (const out of outputs) {
-    if (tauri && item.path) {
+    if (hasLocalSource && item.path) {
       const saved = await invoke<{
         outputPath: string;
         outputName: string;
@@ -515,6 +561,15 @@ export async function convertSingleItem(
         overwrite: settings.overwrite,
         suffix: out.suffix ?? null,
       });
+      records.push(saved);
+    } else if (inTauri) {
+      const saved = await saveOutputBytesInTauri(
+        item.name,
+        out.ext,
+        out.bytes,
+        settings,
+        out.suffix ?? null,
+      );
       records.push(saved);
     } else {
       const outName = replaceExt(item.name, out.ext, out.suffix ?? '');

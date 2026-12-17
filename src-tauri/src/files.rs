@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use serde::Serialize;
+use tauri::Manager;
 
 use crate::converter::images::{
     convert_image_bytes, normalize_ext, prepare_image_for_pdf, ImageConvertOptions,
@@ -126,6 +127,108 @@ pub fn write_converted_file(
         overwrite,
         suffix.as_deref(),
     )?;
+
+    fs::write(&out_path, &bytes)
+        .map_err(|e| format!("Не удалось сохранить файл {}: {e}", out_path.display()))?;
+
+    let output_name = out_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("output")
+        .to_string();
+
+    Ok(ConvertOutput {
+        output_path: out_path.to_string_lossy().to_string(),
+        output_name,
+        output_size: bytes.len() as u64,
+    })
+}
+
+fn resolve_default_downloads_dir(app: &tauri::AppHandle) -> PathBuf {
+    if let Ok(dir) = app.path().download_dir() {
+        return dir;
+    }
+    if let Ok(dir) = app.path().document_dir() {
+        return dir;
+    }
+    std::env::temp_dir()
+}
+
+fn sanitize_file_stem(file_name: &str) -> String {
+    let raw_stem = Path::new(file_name)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("converted");
+    let sanitized: String = raw_stem
+        .chars()
+        .map(|c| match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+            _ if c.is_control() => '_',
+            _ => c,
+        })
+        .collect();
+    let trimmed = sanitized.trim().trim_matches('.');
+    if trimmed.is_empty() {
+        "converted".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+#[tauri::command]
+pub fn get_default_output_dir(app: tauri::AppHandle) -> Option<String> {
+    Some(
+        resolve_default_downloads_dir(&app)
+            .to_string_lossy()
+            .to_string(),
+    )
+}
+
+#[tauri::command]
+pub fn save_converted_bytes(
+    app: tauri::AppHandle,
+    file_name: String,
+    target_ext: String,
+    bytes: Vec<u8>,
+    output_dir: Option<String>,
+    overwrite: bool,
+    suffix: Option<String>,
+) -> Result<ConvertOutput, String> {
+    let target_dir = match output_dir.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(dir) => {
+            let d = PathBuf::from(dir);
+            fs::create_dir_all(&d)
+                .map_err(|e| format!("Не удалось создать папку назначения: {e}"))?;
+            d
+        }
+        None => {
+            let d = resolve_default_downloads_dir(&app);
+            fs::create_dir_all(&d)
+                .map_err(|e| format!("Не удалось создать папку загрузок: {e}"))?;
+            d
+        }
+    };
+
+    let stem = sanitize_file_stem(&file_name);
+    let clean_ext = normalize_ext(&target_ext);
+    let suf = suffix.as_deref().unwrap_or("");
+    let base_name = format!("{stem}{suf}");
+
+    let first_candidate = target_dir.join(format!("{base_name}.{clean_ext}"));
+    let out_path = if overwrite || !first_candidate.exists() {
+        first_candidate
+    } else {
+        let mut found = None;
+        for idx in 1..10_000 {
+            let candidate = target_dir.join(format!("{base_name} ({idx}).{clean_ext}"));
+            if !candidate.exists() {
+                found = Some(candidate);
+                break;
+            }
+        }
+        found.ok_or_else(|| "Не удалось подобрать уникальное имя файла".to_string())?
+    };
 
     fs::write(&out_path, &bytes)
         .map_err(|e| format!("Не удалось сохранить файл {}: {e}", out_path.display()))?;
@@ -373,5 +476,12 @@ mod tests {
         assert!(remote.is_none());
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn sanitizes_remote_file_stems() {
+        assert_eq!(sanitize_file_stem("README.md"), "README");
+        assert_eq!(sanitize_file_stem("doc:1*2?.md"), "doc_1_2_");
+        assert_eq!(sanitize_file_stem("..."), "converted");
     }
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppMode, TopBar } from './components/TopBar';
 import { SimpleMode } from './components/SimpleMode';
 import { DetailedMode, HistoryEntry } from './components/DetailedMode';
+import { GithubMode } from './components/GithubMode';
 import { FormatsModal } from './components/FormatsModal';
 import { FormatId } from './core/formats';
 import {
@@ -50,6 +51,14 @@ export function App() {
             setMode('detailed');
             setDroppedBatchFiles(items);
           } else if (items[0]) {
+            setDroppedSimpleFile(items[0]);
+          }
+        } else if (mode === 'github') {
+          if (items.length > 1) {
+            setMode('detailed');
+            setDroppedBatchFiles(items);
+          } else if (items[0]) {
+            setMode('simple');
             setDroppedSimpleFile(items[0]);
           }
         } else {
@@ -146,6 +155,12 @@ export function App() {
             isExternalDragHover={isExternalDragHover}
             externalDroppedFile={droppedSimpleFile}
             onConsumeDroppedFile={consumeSimple}
+            onRecordHistory={recordHistory}
+          />
+        ) : mode === 'github' ? (
+          <GithubMode
+            settings={settings}
+            onUpdateSettings={setSettings}
             onRecordHistory={recordHistory}
           />
         ) : (

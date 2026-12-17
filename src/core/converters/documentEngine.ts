@@ -21,6 +21,17 @@ export interface DocumentOutputItem {
   suffix?: string;
 }
 
+export interface AssetInlineProgress {
+  total: number;
+  loaded: number;
+  failed: number;
+}
+
+export interface AssetInlineOptions {
+  includeRemote?: boolean;
+  onProgress?: (progress: AssetInlineProgress) => void;
+}
+
 function textToHtml(text: string): string {
   const normalized = text.replace(/\r\n/g, '\n');
   const blocks = normalized.split(/\n{2,}/);
@@ -129,35 +140,113 @@ function htmlToMarkdown(html: string): string {
   return turndown.turndown(html);
 }
 
-async function inlineLocalImagesInHtml(
+function extractFirstSrcsetUrl(srcset: string): string {
+  const firstEntry = srcset.split(',')[0]?.trim() ?? '';
+  return firstEntry.split(/\s+/)[0]?.trim() ?? '';
+}
+
+function unwrapPictureElements(root: Element): boolean {
+  let changed = false;
+  const pictures = Array.from(root.querySelectorAll('picture'));
+  for (const picture of pictures) {
+    const img = picture.querySelector('img');
+    if (!img) continue;
+
+    let currentSrc = (img.getAttribute('src') ?? '').trim();
+    if (!currentSrc) {
+      const sources = Array.from(picture.querySelectorAll('source[srcset]'));
+      const preferred =
+        sources.find((s) => !/prefers-color-scheme:\s*dark/i.test(s.getAttribute('media') ?? '')) ??
+        sources[0];
+      if (preferred) {
+        const candidateUrl = extractFirstSrcsetUrl(preferred.getAttribute('srcset') ?? '');
+        if (candidateUrl) {
+          img.setAttribute('src', candidateUrl);
+          currentSrc = candidateUrl;
+        }
+      }
+    }
+
+    if (currentSrc) {
+      picture.replaceWith(img);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+async function inlineImagesInHtml(
   html: string,
   resolveAsset: (assetRef: string) => Promise<string | null>,
+  options?: AssetInlineOptions,
 ): Promise<string> {
   const parser = new DOMParser();
   const doc = parser.parseFromString(`<div>${html}</div>`, 'text/html');
   const root = doc.body.firstElementChild;
   if (!root) return html;
 
+  let changed = unwrapPictureElements(root);
+  const includeRemote = Boolean(options?.includeRemote);
+
   const imgs = Array.from(root.querySelectorAll('img[src]'));
-  const cache = new Map<string, string | null>();
-  let changed = false;
+  const targets: Array<{ img: Element; rawSrc: string }> = [];
+  const uniqueSrcs: string[] = [];
+  const seenSrcs = new Set<string>();
 
   for (const img of imgs) {
     const rawSrc = (img.getAttribute('src') ?? '').trim();
-    if (!rawSrc || /^(data:|https?:|blob:)/i.test(rawSrc)) continue;
+    if (!rawSrc || /^(data:|blob:)/i.test(rawSrc)) continue;
+    if (!includeRemote && /^https?:/i.test(rawSrc)) continue;
 
-    let resolved = cache.get(rawSrc);
-    if (resolved === undefined) {
+    targets.push({ img, rawSrc });
+    if (!seenSrcs.has(rawSrc)) {
+      seenSrcs.add(rawSrc);
+      uniqueSrcs.push(rawSrc);
+    }
+  }
+
+  if (uniqueSrcs.length === 0) {
+    return changed ? root.innerHTML : html;
+  }
+
+  const total = uniqueSrcs.length;
+  let loaded = 0;
+  let failed = 0;
+  options?.onProgress?.({ total, loaded, failed });
+
+  const cache = new Map<string, string | null>();
+  const concurrency = Math.min(6, uniqueSrcs.length);
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < uniqueSrcs.length) {
+      const idx = cursor;
+      cursor += 1;
+      const rawSrc = uniqueSrcs[idx];
+      let resolved: string | null = null;
       try {
         resolved = await resolveAsset(rawSrc);
       } catch {
         resolved = null;
       }
       cache.set(rawSrc, resolved);
+      if (resolved) {
+        loaded += 1;
+      } else {
+        failed += 1;
+      }
+      options?.onProgress?.({ total, loaded, failed });
     }
+  };
 
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+  for (const { img, rawSrc } of targets) {
+    const resolved = cache.get(rawSrc);
     if (resolved) {
       img.setAttribute('src', resolved);
+      img.removeAttribute('srcset');
+      img.removeAttribute('loading');
       changed = true;
     }
   }
@@ -172,6 +261,7 @@ export async function convertDocumentBytes(
   sourceTitle: string,
   pdfOptions: PdfConversionOptions,
   resolveAsset?: (assetRef: string) => Promise<string | null>,
+  assetOptions?: AssetInlineOptions,
 ): Promise<DocumentOutputItem[]> {
   const sourceExt = normalizeExtension(sourceExtRaw);
   const targetExt = normalizeExtension(targetExtRaw);
@@ -218,7 +308,7 @@ export async function convertDocumentBytes(
       const mdText = new TextDecoder('utf-8').decode(sourceBytes);
       html = await renderMarkdownWithMath(mdText);
       if (resolveAsset) {
-        html = await inlineLocalImagesInHtml(html, resolveAsset);
+        html = await inlineImagesInHtml(html, resolveAsset, assetOptions);
       }
       plainTextFallback = mdText;
       break;
@@ -227,7 +317,7 @@ export async function convertDocumentBytes(
       const raw = new TextDecoder('utf-8').decode(sourceBytes);
       html = extractBodyHtml(raw);
       if (resolveAsset) {
-        html = await inlineLocalImagesInHtml(html, resolveAsset);
+        html = await inlineImagesInHtml(html, resolveAsset, assetOptions);
       }
       break;
     }

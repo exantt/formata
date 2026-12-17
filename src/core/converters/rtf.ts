@@ -1,3 +1,5 @@
+import { fitImageDimensions, readImageDimensions } from './imageDimensions';
+
 const SKIP_DESTINATIONS = new Set([
   'fonttbl',
   'colortbl',
@@ -350,6 +352,43 @@ function encodeRtfText(text: string): string {
   return out;
 }
 
+function encodeDataUriToRtfPict(src: string, el: Element): string {
+  const match = /^data:image\/(png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/i.exec(src.trim());
+  if (!match) return '';
+
+  const rawType = match[1].toLowerCase();
+  const isJpeg = rawType === 'jpeg' || rawType === 'jpg';
+  const blip = isJpeg ? 'jpegblip' : 'pngblip';
+
+  let bytes: Uint8Array;
+  try {
+    const bin = atob(match[2]);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+  } catch {
+    return '';
+  }
+
+  const natural = readImageDimensions(bytes, isJpeg ? 'jpg' : 'png');
+  const wAttr = Number.parseInt(el.getAttribute('width') ?? '', 10);
+  const hAttr = Number.parseInt(el.getAttribute('height') ?? '', 10);
+  const fitted = fitImageDimensions(natural, wAttr, hAttr, 520, 660);
+
+  const picW = natural ? natural.width : fitted.width;
+  const picH = natural ? natural.height : fitted.height;
+  const twipsW = Math.round(fitted.width * 15);
+  const twipsH = Math.round(fitted.height * 15);
+
+  let hex = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+
+  return `{\\pict\\${blip}\\picw${picW}\\pich${picH}\\picwgoal${twipsW}\\pichgoal${twipsH} ${hex}}`;
+}
+
 export function htmlToRtf(html: string): string {
   const parser = new DOMParser();
   const doc = parser.parseFromString(`<div>${html}</div>`, 'text/html');
@@ -371,6 +410,9 @@ export function htmlToRtf(html: string): string {
     const el = node as Element;
     const tag = el.tagName.toLowerCase();
     if (tag === 'br') return '\\line ';
+    if (tag === 'img') {
+      return encodeDataUriToRtfPict(el.getAttribute('src') ?? '', el);
+    }
 
     const nextBold = bold || tag === 'strong' || tag === 'b';
     const nextItalic = italic || tag === 'em' || tag === 'i';
@@ -404,6 +446,11 @@ export function htmlToRtf(html: string): string {
         }
       } else if (tag === 'blockquote') {
         blocks.push(`{\\pard\\li360\\sa140{\\i ${renderInline(child)}}\\par}`);
+      } else if (tag === 'img') {
+        const pict = encodeDataUriToRtfPict(child.getAttribute('src') ?? '', child);
+        if (pict) {
+          blocks.push(`{\\pard\\sa140 ${pict}\\par}`);
+        }
       } else if (tag === 'p' || tag === 'pre' || tag === 'div') {
         const text = renderInline(child);
         if (text.trim()) {

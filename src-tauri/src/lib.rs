@@ -11,6 +11,8 @@ pub fn run() {
             files::inspect_files,
             files::read_file_bytes,
             files::write_converted_file,
+            files::get_default_output_dir,
+            files::save_converted_bytes,
             files::convert_image_file,
             files::prepare_image_for_pdf_cmd,
             files::open_output_file,

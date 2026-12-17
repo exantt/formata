@@ -12,6 +12,7 @@ import {
   TextRun,
   WidthType,
 } from 'docx';
+import { fitImageDimensions, readImageDimensions } from './imageDimensions';
 
 interface InlineStyle {
   bold?: boolean;
@@ -74,8 +75,8 @@ function collectInlineRuns(node: Node, style: InlineStyle = {}): ParagraphChild[
     if (!decoded) return [];
     const wAttr = Number.parseInt(el.getAttribute('width') ?? '', 10);
     const hAttr = Number.parseInt(el.getAttribute('height') ?? '', 10);
-    const width = Number.isFinite(wAttr) && wAttr > 0 ? Math.min(wAttr, 540) : 360;
-    const height = Number.isFinite(hAttr) && hAttr > 0 ? Math.min(hAttr, 420) : 240;
+    const natural = readImageDimensions(decoded.data, decoded.type);
+    const { width, height } = fitImageDimensions(natural, wAttr, hAttr, 540, 680);
     return [
       new ImageRun({
         data: decoded.data,
@@ -297,6 +298,32 @@ function walkBlocks(container: Element, out: DocxBlock[], listDepth = 0): void {
           children: runs.length > 0 ? runs : [new TextRun('')],
         }),
       );
+      continue;
+    }
+
+    if (tag === 'img' || tag === 'a') {
+      const runs = collectInlineRuns(el);
+      if (runs.length > 0) {
+        out.push(
+          new Paragraph({
+            spacing: { before: 80, after: 140 },
+            children: runs,
+          }),
+        );
+      }
+      continue;
+    }
+
+    if (tag === 'figcaption') {
+      const runs = collectInlineRuns(el, { italics: true });
+      if (runs.length > 0) {
+        out.push(
+          new Paragraph({
+            spacing: { before: 40, after: 120 },
+            children: runs,
+          }),
+        );
+      }
       continue;
     }
 

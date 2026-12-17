@@ -270,7 +270,9 @@ export async function renderHtmlToVisualPdfBytes(
   host.style.visibility = 'hidden';
 
   const styleEl = document.createElement('style');
-  styleEl.textContent = DOCUMENT_RENDER_CSS;
+  const maxImgH = Math.max(200, contentH - 24);
+  const scopedCss = `${DOCUMENT_RENDER_CSS}\n.formata-doc img { max-height: ${maxImgH}px; width: auto; max-width: 100%; object-fit: contain; }`;
+  styleEl.textContent = scopedCss;
   host.appendChild(styleEl);
 
   document.body.appendChild(host);
@@ -285,6 +287,37 @@ export async function renderHtmlToVisualPdfBytes(
       }
       return node as HTMLElement;
     });
+
+    const stagingBox = document.createElement('div');
+    stagingBox.className = 'formata-doc';
+    stagingBox.style.width = `${contentW}px`;
+    stagingBox.style.boxSizing = 'border-box';
+    for (const block of blocks) {
+      stagingBox.appendChild(block);
+    }
+    host.appendChild(stagingBox);
+
+    const imgs = Array.from(stagingBox.querySelectorAll('img'));
+    if (imgs.length > 0) {
+      await Promise.all(
+        imgs.map(
+          (img) =>
+            new Promise<void>((resolve) => {
+              if (img.complete && img.naturalWidth > 0) {
+                resolve();
+                return;
+              }
+              if (typeof img.decode === 'function') {
+                img.decode().then(() => resolve()).catch(() => resolve());
+                return;
+              }
+              img.addEventListener('load', () => resolve(), { once: true });
+              img.addEventListener('error', () => resolve(), { once: true });
+            }),
+        ),
+      );
+    }
+    stagingBox.remove();
 
     const pages: HTMLElement[] = [];
     const createPageBox = (): HTMLElement => {
@@ -381,7 +414,7 @@ export async function renderHtmlToVisualPdfBytes(
       );
 
       const xhtmlStyle = document.createElementNS('http://www.w3.org/1999/xhtml', 'style');
-      xhtmlStyle.textContent = DOCUMENT_RENDER_CSS;
+      xhtmlStyle.textContent = scopedCss;
       xhtmlRoot.appendChild(xhtmlStyle);
 
       const importedContent = document.importNode(pageContent, true);
