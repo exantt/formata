@@ -1,0 +1,52 @@
+{
+  "name": "formata",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:web": "vite --host",
+    "build": "tsc && vite build",
+    "build:web": "tsc && vite build",
+    "preview": "vite preview",
+    "preview:web": "vite preview --host --port 4173",
+    "test": "vitest run",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource/golos-text": "^5.2.5",
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/unbounded": "^5.2.5",
+    "@tauri-apps/api": "^2.4.0",
+    "@tauri-apps/plugin-dialog": "^2.2.0",
+    "@tauri-apps/plugin-opener": "^2.2.6",
+    "docx": "^9.5.0",
+    "html-to-pdfmake": "^2.5.20",
+    "lucide-react": "^0.511.0",
+    "mammoth": "^1.9.1",
+    "marked": "^15.0.12",
+    "mathjax-full": "^3.2.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.2.133",
+    "pdfmake": "^0.2.18",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "turndown": "^7.2.0",
+    "turndown-plugin-gfm": "^1.0.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@tauri-apps/cli": "^2.4.0",
+    "@types/pdfmake": "^0.2.10",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@types/turndown": "^5.0.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "jsdom": "^26.1.0",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.1.3"
+  }
+}

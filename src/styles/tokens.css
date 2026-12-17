@@ -1,0 +1,72 @@
+@import "@fontsource/unbounded/500.css";
+@import "@fontsource/unbounded/600.css";
+@import "@fontsource/unbounded/700.css";
+@import "@fontsource/golos-text/400.css";
+@import "@fontsource/golos-text/500.css";
+@import "@fontsource/golos-text/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+:root {
+  /* 4-Level Surface Depth */
+  --surface-base: #141413;
+  --surface-recessed: #0E0E0D;
+  --surface-elevated: #1C1B19;
+  --surface-floating: #242320;
+
+  /* Ink Tokens */
+  --ink-primary: #F3EFE6;
+  --ink-secondary: #A8A298;
+  --ink-muted: #6E6961;
+
+  /* Brand & Category Accents */
+  --accent-primary: #E06D3B;
+  --accent-hover: #EC7E4E;
+  --accent-active: #C95B2B;
+  --accent-soft: rgba(224, 109, 59, 0.14);
+  --accent-border: rgba(224, 109, 59, 0.42);
+
+  --doc-accent: #D99B38;
+  --doc-soft: rgba(217, 155, 56, 0.14);
+  --doc-border: rgba(217, 155, 56, 0.34);
+
+  --img-accent: #49A089;
+  --img-soft: rgba(73, 160, 137, 0.14);
+  --img-border: rgba(73, 160, 137, 0.34);
+
+  --success: #52B788;
+  --success-soft: rgba(82, 183, 136, 0.14);
+  --success-border: rgba(82, 183, 136, 0.36);
+
+  --error: #E05A4F;
+  --error-soft: rgba(224, 90, 79, 0.14);
+  --error-border: rgba(224, 90, 79, 0.36);
+
+  /* Hairlines */
+  --border-subtle: rgba(243, 239, 230, 0.08);
+  --border-strong: rgba(243, 239, 230, 0.16);
+
+  /* Specular Top Rim + Multi-Layered Warm Shadows */
+  --rim-top: inset 0 1px 0 rgba(255, 248, 238, 0.06);
+  --shadow-elevated:
+    inset 0 1px 0 rgba(255, 248, 238, 0.06),
+    0 2px 6px rgba(5, 4, 3, 0.42),
+    0 14px 32px -12px rgba(5, 4, 3, 0.65);
+  --shadow-floating:
+    inset 0 1px 0 rgba(255, 248, 238, 0.08),
+    0 6px 16px rgba(4, 3, 2, 0.55),
+    0 24px 48px -12px rgba(4, 3, 2, 0.78),
+    0 0 0 1px rgba(243, 239, 230, 0.1);
+  --shadow-accent:
+    inset 0 1px 0 rgba(255, 232, 214, 0.28),
+    0 2px 6px rgba(201, 91, 43, 0.38),
+    0 12px 26px -8px rgba(224, 109, 59, 0.45);
+
+  /* Typography */
+  --font-display: "Unbounded", sans-serif;
+  --font-body: "Golos Text", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
