@@ -44,6 +44,13 @@ jobs:
           tagName: v__VERSION__
           releaseName: Formata v__VERSION__
           releaseBody: |
+            Offline file converter **Formata v__VERSION__**.
+
+            - **Windows**: download `Formata___VERSION___x64-setup.exe` or `.msi` below.
+            - **Android / iPhone / Mac / Browser**: https://exantt.github.io/formata/
+
+            ---
+
             Автономный конвертер файлов **Formata v__VERSION__**.
 
             - **Windows**: скачайте установщик `Formata___VERSION___x64-setup.exe` или `.msi` ниже.

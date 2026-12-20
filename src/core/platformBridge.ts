@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { open } from '@tauri-apps/plugin-dialog';
 
+import { translate } from '../i18n';
+
 import {
   FormatId,
   getExtensionFromName,
@@ -153,7 +155,7 @@ async function convertImageInBrowser(
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Не удалось декодировать изображение в браузере'));
+      el.onerror = () => reject(new Error(translate('errors.imageDecodeFailed')));
       el.src = url;
     });
 
@@ -178,7 +180,7 @@ async function convertImageInBrowser(
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D недоступен');
+    if (!ctx) throw new Error(translate('errors.canvasUnavailable'));
 
     if (targetExt === 'jpg' || targetExt === 'bmp') {
       ctx.fillStyle = '#FFFFFF';
@@ -199,7 +201,7 @@ async function convertImageInBrowser(
           : 'image/png';
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error('Ошибка кодирования изображения'))),
+        (b) => (b ? resolve(b) : reject(new Error(translate('errors.imageEncodeFailed')))),
         mime,
         options.quality / 100,
       );
@@ -225,7 +227,7 @@ async function prepareBrowserImageForPdf(
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Не удалось загрузить изображение для PDF'));
+      el.onerror = () => reject(new Error(translate('errors.imagePdfLoadFailed')));
       el.src = imgUrl;
     });
     const width = img.naturalWidth || 800;
@@ -283,10 +285,10 @@ export async function pickFilesDialog(multiple: boolean): Promise<SelectedFileIt
   if (isTauriRuntime()) {
     const selected = await open({
       multiple,
-      title: multiple ? 'Выберите файлы для конвертации' : 'Выберите файл для конвертации',
+      title: multiple ? translate('dialog.pickMultipleTitle') : translate('dialog.pickSingleTitle'),
       filters: [
         {
-          name: 'Поддерживаемые файлы',
+          name: translate('dialog.supportedFilesFilter'),
           extensions: [
             'docx',
             'pdf',
@@ -333,7 +335,7 @@ export async function pickOutputDirectory(): Promise<string | null> {
   const selected = await open({
     directory: true,
     multiple: false,
-    title: 'Папка для сохранения результатов',
+    title: translate('dialog.outputDirTitle'),
   });
   return typeof selected === 'string' ? selected : null;
 }
@@ -396,7 +398,7 @@ async function readSourceBytes(item: SelectedFileItem): Promise<Uint8Array> {
   if (item.browserFile) {
     return new Uint8Array(await item.browserFile.arrayBuffer());
   }
-  throw new Error('Источник файла недоступен');
+  throw new Error(translate('errors.sourceUnavailable'));
 }
 
 export async function convertSingleItem(
@@ -407,7 +409,7 @@ export async function convertSingleItem(
 ): Promise<ConvertOutputRecord[]> {
   const sourceNorm = normalizeExtension(item.ext);
   if (!sourceNorm) {
-    throw new Error(`Неподдерживаемый исходный формат: .${item.ext}`);
+    throw new Error(translate('errors.unsupportedSourceExt', { ext: item.ext }));
   }
 
   const inTauri = isTauriRuntime();
@@ -440,7 +442,7 @@ export async function convertSingleItem(
       return [res];
     }
 
-    if (!item.browserFile) throw new Error('Файл недоступен');
+    if (!item.browserFile) throw new Error(translate('errors.fileUnavailable'));
     const outBytes = await convertImageInBrowser(
       item.browserFile,
       targetFormat,
@@ -485,7 +487,7 @@ export async function convertSingleItem(
     } else if (item.browserFile) {
       prepared = await prepareBrowserImageForPdf(item.browserFile, settings.image.svgScale);
     } else {
-      throw new Error('Файл недоступен');
+      throw new Error(translate('errors.fileUnavailable'));
     }
 
     const pdfBytes = await imagesToPdfBytes([prepared], settings.pdf);
@@ -592,7 +594,7 @@ export async function mergeImagesToSinglePdf(
   items: SelectedFileItem[],
   settings: ConversionJobSettings,
 ): Promise<ConvertOutputRecord> {
-  if (items.length === 0) throw new Error('Нет изображений для объединения');
+  if (items.length === 0) throw new Error(translate('errors.noImagesToMerge'));
 
   const preparedImages: PdfImageInput[] = [];
   for (const item of items) {

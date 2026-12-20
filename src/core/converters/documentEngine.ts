@@ -3,6 +3,7 @@ import TurndownService from 'turndown';
 // @ts-expect-error turndown-plugin-gfm does not ship TypeScript types
 import { gfm } from 'turndown-plugin-gfm';
 
+import { getCurrentLocale, translate } from '../../i18n';
 import { FormatId, normalizeExtension } from '../formats';
 import { htmlToDocxBytes } from './htmlToDocx';
 import { renderMarkdownWithMath } from './mathMarkdown';
@@ -93,14 +94,18 @@ function htmlToPlainText(html: string): string {
     .trim();
 }
 
-function wrapStandaloneHtml(bodyHtml: string, title = 'Документ'): string {
+function wrapStandaloneHtml(
+  bodyHtml: string,
+  title = translate('errors.documentDefaultTitle'),
+): string {
   const trimmed = bodyHtml.trim();
   if (/<!doctype html>/i.test(trimmed) || /<html[\s>]/i.test(trimmed)) {
     return trimmed;
   }
   const safeTitle = title.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const htmlLang = getCurrentLocale();
   return `<!DOCTYPE html>
-<html lang="ru">
+<html lang="${htmlLang}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -267,7 +272,12 @@ export async function convertDocumentBytes(
   const targetExt = normalizeExtension(targetExtRaw);
 
   if (!sourceExt || !targetExt) {
-    throw new Error(`Неизвестный формат: ${sourceExtRaw} → ${targetExtRaw}`);
+    throw new Error(
+      translate('errors.unknownFormatPair', {
+        source: sourceExtRaw,
+        target: targetExtRaw,
+      }),
+    );
   }
 
   if (sourceExt === 'pdf' && (targetExt === 'png' || targetExt === 'jpg' || targetExt === 'webp')) {
@@ -338,7 +348,9 @@ export async function convertDocumentBytes(
       break;
     }
     default:
-      throw new Error(`Исходный формат ${sourceExt.toUpperCase()} не поддерживается модулем документов`);
+      throw new Error(
+        translate('errors.unsupportedDocSource', { format: sourceExt.toUpperCase() }),
+      );
   }
 
   const encoder = new TextEncoder();
@@ -373,6 +385,8 @@ export async function convertDocumentBytes(
       return [{ bytes: encoder.encode(rtf), ext: 'rtf' }];
     }
     default:
-      throw new Error(`Целевой формат ${targetExt.toUpperCase()} не поддерживается для документов`);
+      throw new Error(
+        translate('errors.unsupportedDocTarget', { format: targetExt.toUpperCase() }),
+      );
   }
 }

@@ -29,6 +29,7 @@ import {
   SelectedFileItem,
   shareConvertedFile,
 } from '../core/platformBridge';
+import { useI18n } from '../i18n';
 import { DropZone } from './DropZone';
 import { FormatBadge } from './FormatBadge';
 import { FormatCombobox } from './FormatCombobox';
@@ -48,6 +49,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
   onConsumeDroppedFile,
   onRecordHistory,
 }) => {
+  const { locale, t } = useI18n();
   const [file, setFile] = useState<SelectedFileItem | null>(null);
   const [targetFormat, setTargetFormat] = useState<FormatId | ''>('');
   const [status, setStatus] = useState<'idle' | 'converting' | 'done' | 'error'>('idle');
@@ -137,10 +139,10 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
     <section className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-6 text-center">
         <h1 className="font-display text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
-          Быстрая конвертация
+          {t('simple.title')}
         </h1>
         <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-          Закиньте документ или изображение, найдите нужный формат и получите результат за секунду.
+          {t('simple.subtitle')}
         </p>
       </div>
 
@@ -168,7 +170,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
                   {file.name}
                 </p>
                 <p className="font-mono-tabular text-xs text-[var(--ink-secondary)]">
-                  {formatBytes(file.size)}
+                  {formatBytes(file.size, locale)}
                 </p>
               </div>
             </div>
@@ -180,7 +182,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
               className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Заменить
+              {t('simple.replace')}
             </button>
           </div>
 
@@ -194,7 +196,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
           {/* Format Combobox */}
           <div>
             <label className="mb-2 block text-xs font-medium tracking-wide text-[var(--ink-secondary)] uppercase">
-              Переделать в формат
+              {t('simple.convertToLabel')}
             </label>
             <FormatCombobox
               sourceExt={file.ext}
@@ -221,7 +223,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
               }}
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error)]" />
-              <span>{errorMsg || 'Произошла ошибка при конвертации'}</span>
+              <span>{errorMsg || t('simple.errorFallback')}</span>
             </div>
           )}
 
@@ -239,11 +241,11 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-[var(--ink-primary)]">
                     {outputs.length === 1
-                      ? `Готово: ${outputs[0].outputName}`
-                      : `Готово файлов: ${outputs.length}`}
+                      ? t('simple.doneSingle', { name: outputs[0].outputName })
+                      : t('simple.doneMultiple', { count: outputs.length })}
                   </p>
                   <p className="font-mono-tabular mt-1 text-xs text-[var(--ink-secondary)]">
-                    {formatBytes(file.size)} → {formatBytes(totalOutSize)}
+                    {formatBytes(file.size, locale)} → {formatBytes(totalOutSize, locale)}
                   </p>
                   {isTauriRuntime() && (
                     <p
@@ -262,7 +264,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
                         className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                       >
                         <Download className="h-3.5 w-3.5 text-[var(--success)]" />
-                        Скачать
+                        {t('simple.download')}
                       </button>
                     )}
 
@@ -272,7 +274,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
                       className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                     >
                       <ExternalLink className="h-3.5 w-3.5 text-[var(--success)]" />
-                      Открыть файл
+                      {t('simple.openFile')}
                     </button>
 
                     {canShareFile(outputs[0]) && (
@@ -282,7 +284,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
                         className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                       >
                         <Share2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                        Поделиться
+                        {t('simple.share')}
                       </button>
                     )}
 
@@ -293,7 +295,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
                         className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                       >
                         <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                        Показать в папке
+                        {t('simple.showInFolder')}
                       </button>
                     )}
 
@@ -302,7 +304,7 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
                       onClick={handleReset}
                       className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                     >
-                      Ещё файл
+                      {t('simple.anotherFile')}
                     </button>
                   </div>
 
@@ -324,8 +326,8 @@ export const SimpleMode: React.FC<SimpleModeProps> = ({
             >
               <Sparkles className="h-4 w-4" />
               {status === 'converting'
-                ? `Конвертируем в ${targetLabel}...`
-                : `Конвертировать в ${targetLabel}`}
+                ? t('simple.convertingTo', { format: targetLabel })
+                : t('simple.convertTo', { format: targetLabel })}
             </button>
 
             {status === 'converting' && (

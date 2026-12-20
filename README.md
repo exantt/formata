@@ -1,74 +1,77 @@
-# Formata — Автономный конвертер файлов
+# Formata — Offline File Converter
 
-> 🌐 **Онлайн-версия (PWA для Android, iPhone, Mac и Windows):** https://exantt.github.io/formata/
+**English** | [Русский](README.ru.md)
+
+> 🌐 **Online version (PWA for Android, iPhone, Mac & Windows):** https://exantt.github.io/formata/
 >
-> 💾 **Установщик для Windows (`.exe` / `.msi`):** https://github.com/exantt/formata/releases/latest
+> 💾 **Windows installer (`.exe` / `.msi`):** https://github.com/exantt/formata/releases/latest
 
-**Formata** — локальный десктопный и мобильный конвертер файлов без интернета, серверов и сторонних офисных пакетов. Построен на **Tauri v2 (Rust + React/TypeScript/Vite)** с расчётом на работу под **Windows** сейчас и лёгкую сборку под **Android** в дальнейшем.
+**Formata** is a local desktop and mobile file converter that works without internet access, servers, or external office suites. Built with **Tauri v2 (Rust + React/TypeScript/Vite)**, targeting **Windows** desktop today and ready for **Android** native builds.
 
-## Возможности
+## Features
 
-- **100% оффлайн**: встроенные шрифты (`Unbounded`, `Golos Text`, `JetBrains Mono`), локальный PDF-рендерер (`pdfjs-dist` + `pdfmake` с кириллицей) и нативные Rust-кодеки изображений (`image` + `resvg`).
-- **Три режима сверху в окне**:
-  - **Простой** — перетащили один файл, выбрали формат, нажали кнопку и сразу получили результат.
-  - **Подробный** — пакетная очередь файлов, индивидуальный или общий формат для всей очереди, выбор папки сохранения, качество JPG/WEBP, масштаб SVG/PDF, объединение нескольких фото в один многостраничный PDF и история сессии.
-  - **GitHub** — вставка ссылки на любой поддерживаемый файл из публичного репозитория (`github.com/.../blob/...`, `raw.githubusercontent.com/...`, `gist.githubusercontent.com/...`) с автоматическим подтягиванием и встраиванием скриншотов и картинок из репозитория при конвертации.
-- **Гибридный выбор формата**: можно выбрать формат из сгруппированного выпадающего списка или сразу ввести название/алиас в поиске на русском или английском (`pdf`, `пдф`, `ворд`, `docx`, `жпег`, `webp`, `маркдаун`, `иконка` и т.д.).
+- **100% offline**: bundled self-hosted fonts (`Unbounded`, `Golos Text`, `JetBrains Mono`), local PDF rendering (`pdfjs-dist` + `pdfmake` with Cyrillic support), and native Rust image codecs (`image` + `resvg`).
+- **Interface language switcher (`RU | EN`)**: compact toggle in the top menu bar with instant updates and persisted preference in `localStorage`.
+- **Three top-bar modes**:
+  - **Simple** — drop a single file, choose the target format, click convert, and get the result immediately.
+  - **Detailed** — batch conversion queue, per-file or global target format, output folder selection, JPG/WEBP quality, SVG/PDF scale, merging multiple images into a single multi-page PDF, and session history.
+  - **GitHub** — paste a link to any supported file from a public repository (`github.com/.../blob/...`, `raw.githubusercontent.com/...`, `gist.githubusercontent.com/...`) to automatically fetch and embed repository screenshots and images during conversion.
+- **Hybrid format selector**: pick a format from the grouped dropdown or type a name/alias in English or Russian (`pdf`, `word`, `docx`, `photo`, `webp`, `icon`, `пдф`, `ворд`, `жпег`, `иконка`, etc.).
 
-## Поддерживаемые форматы
+## Supported Formats
 
-| Категория | Исходные форматы | Целевые форматы |
+| Category | Source formats | Target formats |
 | --- | --- | --- |
-| **Документы и текст** | `DOCX`, `PDF`, `MD`, `HTML`, `TXT`, `RTF` | `PDF`, `DOCX`, `MD`, `HTML`, `TXT`, `RTF` |
-| **PDF → Изображения** | `PDF` | `PNG`, `JPG`, `WEBP` |
-| **Изображения и вектор** | `JPG/JPEG`, `PNG`, `WEBP`, `BMP`, `ICO`, `SVG` | `PDF`, `PNG`, `JPG`, `WEBP`, `BMP`, `ICO` |
+| **Documents & Text** | `DOCX`, `PDF`, `MD`, `HTML`, `TXT`, `RTF` | `PDF`, `DOCX`, `MD`, `HTML`, `TXT`, `RTF` |
+| **PDF → Images** | `PDF` | `PNG`, `JPG`, `WEBP` |
+| **Images & Vector** | `JPG/JPEG`, `PNG`, `WEBP`, `BMP`, `ICO`, `SVG` | `PDF`, `PNG`, `JPG`, `WEBP`, `BMP`, `ICO` |
 
-## Запуск и сборка (Windows)
+## Development & Build (Windows)
 
 ```powershell
-# Установка зависимостей
+# Install dependencies
 npm install
 
-# Режим разработки (веб-интерфейс + окно Tauri)
+# Development mode (web UI + Tauri window)
 npm run tauri dev
 
-# Тесты (TypeScript + Rust)
+# Tests (TypeScript + Rust)
 npx vitest run
 cargo test --manifest-path src-tauri/Cargo.toml
 
-# Сборка приложения под Windows
+# Build Windows desktop app
 npm run build
 npx tauri build
 
-# Повысить версию (+1 patch: 1.0.0 → 1.0.1) перед следующим релизом
+# Bump patch version (+1 patch: 1.0.0 → 1.0.1) before the next release
 npm run version:bump
 ```
 
-## Браузерная PWA-версия (Android, iPhone, Mac, Windows)
+## Browser PWA Version (Android, iPhone, Mac, Windows)
 
-Formata также собирается как полностью автономное **Progressive Web App (PWA)** — все конвертации (`DOCX`, `PDF`, `MD + LaTeX`, `HTML`, `TXT`, `RTF`, `JPG`, `PNG`, `WEBP`, `BMP`, `ICO`, `SVG → растр/PDF`) выполняются прямо в браузере устройства без отправки файлов на сервер. После первого открытия Service Worker кэширует приложение для работы без интернета.
+Formata also builds as a fully offline **Progressive Web App (PWA)** — all conversions (`DOCX`, `PDF`, `MD + LaTeX`, `HTML`, `TXT`, `RTF`, `JPG`, `PNG`, `WEBP`, `BMP`, `ICO`, `SVG → raster/PDF`) run directly in the device browser without uploading files to any server. After the first visit, the Service Worker caches the app for offline use.
 
 ```powershell
-# Сборка браузерной PWA-версии (результат в папке dist/)
+# Build browser PWA (output in dist/)
 npm run build:web
 
-# Локальный просмотр и доступ по Wi-Fi с телефона или Mac (порт 4173)
+# Local preview and Wi-Fi access from phone or Mac (port 4173)
 npm run preview:web
 ```
 
-- **iPhone / iPad (Safari):** откройте URL в Safari → «Поделиться» → «На экран „Домой“».
-- **Android (Chrome):** откройте URL в Chrome → нажмите кнопку «Установить» в шапке или меню браузера → «Добавить на гл. экран».
-- **Mac / Windows:** откройте URL в Safari («Файл» → «Добавить в Dock») или Chrome/Edge («Установить приложение Formata»).
-- Готовую статическую папку `dist/` можно выложить на любой статический хостинг (GitHub Pages, Cloudflare Pages, Netlify, локальный Nginx).
+- **iPhone / iPad (Safari):** open the URL in Safari → **Share** → **Add to Home Screen**.
+- **Android (Chrome):** open the URL in Chrome → tap **Install** in the top bar or browser menu → **Add to Home screen**.
+- **Mac / Windows:** open the URL in Safari (**File** → **Add to Dock**) or Chrome/Edge (**Install Formata**).
+- The generated static `dist/` folder can be deployed to any static host (GitHub Pages, Cloudflare Pages, Netlify, local Nginx).
 
-## Потенциал для Android (нативная сборка Tauri v2)
+## Android Support (Native Tauri v2 Build)
 
-Архитектура подготовлена для мобильной сборки Tauri v2:
-- Точка входа `#[cfg_attr(mobile, tauri::mobile_entry_point)]` в `src-tauri/src/lib.rs` и `crate-type = ["staticlib", "cdylib", "rlib"]` в `src-tauri/Cargo.toml`.
-- Полностью чистые Rust-кодеки без зависимостей от внешних ОС-утилит (`soffice`, `pandoc`, `ffmpeg`).
-- Адаптивный интерфейс, проверенный на мобильном разрешении `390×844`.
+The architecture is prepared for mobile Tauri v2 builds:
+- Entry point `#[cfg_attr(mobile, tauri::mobile_entry_point)]` in `src-tauri/src/lib.rs` and `crate-type = ["staticlib", "cdylib", "rlib"]` in `src-tauri/Cargo.toml`.
+- Pure Rust codecs with no external OS dependencies (`soffice`, `pandoc`, `ffmpeg`).
+- Responsive UI verified at mobile viewport `390×844`.
 
-Команды для инициализации и сборки Android (при установленном Android SDK + NDK):
+Commands to initialize and build Android (requires Android SDK + NDK):
 
 ```powershell
 rustup target add aarch64-linux-android armv7-linux-androideabi

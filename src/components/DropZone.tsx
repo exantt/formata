@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FileUp, Plus } from 'lucide-react';
 import { filesFromBrowserList, pickFilesDialog, SelectedFileItem } from '../core/platformBridge';
+import { useI18n } from '../i18n';
 
 interface DropZoneProps {
   multiple: boolean;
@@ -15,6 +16,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
   isExternalDragHover = false,
   onFilesAdded,
 }) => {
+  const { t } = useI18n();
   const [isHtmlDragOver, setIsHtmlDragOver] = useState(false);
   const dragging = isHtmlDragOver || isExternalDragHover;
 
@@ -39,7 +41,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
     <div
       role="button"
       tabIndex={0}
-      aria-label={multiple ? 'Добавить файлы для конвертации' : 'Выбрать файл для конвертации'}
+      aria-label={multiple ? t('dropZone.ariaMultiple') : t('dropZone.ariaSingle')}
       onClick={handleBrowse}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -79,16 +81,14 @@ export const DropZone: React.FC<DropZoneProps> = ({
         }`}
       >
         {dragging
-          ? 'Отпустите, чтобы добавить'
+          ? t('dropZone.dropToAdd')
           : multiple
-            ? 'Перетащите файлы сюда или нажмите для выбора'
-            : 'Перетащите файл сюда или нажмите, чтобы выбрать'}
+            ? t('dropZone.promptMultiple')
+            : t('dropZone.promptSingle')}
       </p>
 
       <p className="mt-1.5 text-xs text-[var(--ink-secondary)] sm:text-sm">
-        {multiple
-          ? 'Можно загрузить сразу несколько документов и изображений'
-          : 'Работает полностью автономно — файлы не покидают ваше устройство'}
+        {multiple ? t('dropZone.hintMultiple') : t('dropZone.hintSingle')}
       </p>
 
       {!compact && (

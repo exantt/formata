@@ -1,3 +1,4 @@
+import { translate } from '../i18n';
 import {
   FORMATS,
   FormatId,
@@ -106,7 +107,7 @@ function rewriteGithubBlobOrRawUrl(urlStr: string): string | null {
 export function parseGithubFileUrl(rawInput: string): ParsedGithubFileUrl {
   const trimmed = rawInput.trim();
   if (!trimmed) {
-    throw new Error('Вставьте ссылку на файл из GitHub-репозитория');
+    throw new Error(translate('errors.githubEmptyUrl'));
   }
 
   const normalizedInput = /^(github\.com|www\.github\.com|raw\.githubusercontent\.com|gist\.githubusercontent\.com)\//i.test(
@@ -119,11 +120,11 @@ export function parseGithubFileUrl(rawInput: string): ParsedGithubFileUrl {
   try {
     url = new URL(normalizedInput);
   } catch {
-    throw new Error('Некорректный URL. Укажите полную ссылку вида https://github.com/owner/repo/blob/main/README.md');
+    throw new Error(translate('errors.githubInvalidUrl'));
   }
 
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new Error('Поддерживаются только ссылки http:// и https://');
+    throw new Error(translate('errors.githubInvalidScheme'));
   }
 
   const host = url.hostname.toLowerCase();
@@ -140,27 +141,23 @@ export function parseGithubFileUrl(rawInput: string): ParsedGithubFileUrl {
 
   if (host === 'github.com' || host === 'www.github.com') {
     if (segs.length < 2) {
-      throw new Error('Укажите ссылку на конкретный файл в репозитории, а не на профиль или сайт');
+      throw new Error(translate('errors.githubNotRepoFile'));
     }
     owner = segs[0];
     repo = segs[1];
 
     if (segs.length === 2 || segs[2] === 'tree') {
-      throw new Error(
-        'Указана ссылка на репозиторий или папку. Откройте нужный файл на GitHub и скопируйте ссылку (/blob/...)',
-      );
+      throw new Error(translate('errors.githubRepoOrTree'));
     }
 
     const kind = segs[2];
     if (kind !== 'blob' && kind !== 'raw') {
-      throw new Error(
-        'Неподдерживаемый тип ссылки GitHub. Нужна ссылка на файл (/blob/... или /raw/...)',
-      );
+      throw new Error(translate('errors.githubUnsupportedLinkType'));
     }
 
     const rest = segs.slice(3);
     if (rest.length < 2) {
-      throw new Error('В ссылке отсутствует ветка или путь к файлу');
+      throw new Error(translate('errors.githubMissingBranchOrPath'));
     }
 
     if (
@@ -180,7 +177,7 @@ export function parseGithubFileUrl(rawInput: string): ParsedGithubFileUrl {
     repoRootCandidates = buildRepoRootCandidates(owner, repo, rest);
   } else if (host === 'raw.githubusercontent.com') {
     if (segs.length < 4) {
-      throw new Error('Некорректная raw-ссылка GitHub');
+      throw new Error(translate('errors.githubInvalidRawUrl'));
     }
     owner = segs[0];
     repo = segs[1];
@@ -203,7 +200,7 @@ export function parseGithubFileUrl(rawInput: string): ParsedGithubFileUrl {
     repoRootCandidates = buildRepoRootCandidates(owner, repo, rest);
   } else if (host === 'gist.githubusercontent.com') {
     if (segs.length < 4 || segs[2] !== 'raw') {
-      throw new Error('Некорректная raw-ссылка Gist');
+      throw new Error(translate('errors.githubInvalidGistUrl'));
     }
     isGist = true;
     owner = segs[0];
@@ -221,23 +218,21 @@ export function parseGithubFileUrl(rawInput: string): ParsedGithubFileUrl {
     rawUrl = `https://gist.githubusercontent.com/${segs.join('/')}`;
     canonicalPageUrl = `https://gist.github.com/${owner}/${segs[1]}`;
   } else {
-    throw new Error('Поддерживаются только ссылки GitHub (github.com, raw.githubusercontent.com, gist.githubusercontent.com)');
+    throw new Error(translate('errors.githubUnsupportedHost'));
   }
 
   const decodedSegments = fileSegments.map(safeDecodeURIComponent);
   const filePath = decodedSegments.join('/');
   const fileName = decodedSegments[decodedSegments.length - 1] ?? '';
   if (!fileName) {
-    throw new Error('Не удалось определить имя файла из ссылки');
+    throw new Error(translate('errors.githubNoFileName'));
   }
 
   const rawExt = getExtensionFromName(fileName);
   const formatId = normalizeExtension(rawExt);
   if (!formatId || !FORMATS[formatId].canInput) {
-    const extDisplay = rawExt ? `.${rawExt}` : 'без расширения';
-    throw new Error(
-      `Формат файла (${extDisplay}) не поддерживается для конвертации. Поддерживаются: DOCX, PDF, MD, HTML, TXT, RTF, JPG, PNG, WEBP, BMP, ICO, SVG`,
-    );
+    const extDisplay = rawExt ? `.${rawExt}` : translate('errors.githubNoExt');
+    throw new Error(translate('errors.githubUnsupportedFormat', { ext: extDisplay }));
   }
 
   const rawDirUrl = new URL('./', rawUrl).toString();
@@ -302,12 +297,20 @@ async function fetchRawOnce(
     if (contentLengthHeader) {
       const len = Number.parseInt(contentLengthHeader, 10);
       if (Number.isFinite(len) && len > maxBytes) {
-        throw new Error(`Файл слишком большой (лимит ${Math.round(maxBytes / (1024 * 1024))} МБ)`);
+        throw new Error(
+          translate('errors.githubFileTooLarge', {
+            limitMb: Math.round(maxBytes / (1024 * 1024)),
+          }),
+        );
       }
     }
     const buf = await resp.arrayBuffer();
     if (buf.byteLength > maxBytes) {
-      throw new Error(`Файл слишком большой (лимит ${Math.round(maxBytes / (1024 * 1024))} МБ)`);
+      throw new Error(
+        translate('errors.githubFileTooLarge', {
+          limitMb: Math.round(maxBytes / (1024 * 1024)),
+        }),
+      );
     }
     return {
       bytes: new Uint8Array(buf),
@@ -639,24 +642,20 @@ export async function fetchGithubFile(rawUrlInput: string): Promise<LoadedGithub
   } catch (err) {
     if (err instanceof HttpStatusError) {
       if (err.status === 404) {
-        throw new Error(
-          'Файл не найден (404). Убедитесь, что репозиторий публичный и ссылка ведёт на существующий файл',
-        );
+        throw new Error(translate('errors.githubNotFound'));
       }
       if (err.status === 403 || err.status === 429) {
-        throw new Error(
-          'GitHub временно ограничил число запросов. Попробуйте повторить через минуту',
-        );
+        throw new Error(translate('errors.githubRateLimited'));
       }
-      throw new Error(`Ошибка загрузки с GitHub (HTTP ${err.status})`);
+      throw new Error(translate('errors.githubHttpError', { status: err.status }));
     }
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('Превышено время ожидания загрузки файла с GitHub');
+      throw new Error(translate('errors.githubTimeout'));
     }
     throw new Error(
       err instanceof Error
-        ? `Не удалось загрузить файл с GitHub: ${err.message}`
-        : 'Не удалось загрузить файл с GitHub. Проверьте подключение к интернету',
+        ? translate('errors.githubFetchWithReason', { reason: err.message })
+        : translate('errors.githubFetchNetwork'),
     );
   }
 

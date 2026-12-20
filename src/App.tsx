@@ -5,6 +5,7 @@ import { DetailedMode, HistoryEntry } from './components/DetailedMode';
 import { GithubMode } from './components/GithubMode';
 import { FormatsModal } from './components/FormatsModal';
 import { FormatId } from './core/formats';
+import { useI18n } from './i18n';
 import {
   ConversionJobSettings,
   ConvertOutputRecord,
@@ -18,6 +19,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function App() {
+  const { locale, t } = useI18n();
   const [mode, setMode] = useState<AppMode>('simple');
   const [formatsOpen, setFormatsOpen] = useState(false);
   const [isExternalDragHover, setIsExternalDragHover] = useState(false);
@@ -78,7 +80,7 @@ export function App() {
   const recordHistory = useCallback(
     (sourceName: string, targetFormat: FormatId, outputs: ConvertOutputRecord[]) => {
       const now = new Date();
-      const timestamp = now.toLocaleTimeString('ru-RU', {
+      const timestamp = now.toLocaleTimeString(locale === 'en' ? 'en-US' : 'ru-RU', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
@@ -94,7 +96,7 @@ export function App() {
         ...prev.slice(0, 29),
       ]);
     },
-    [],
+    [locale],
   );
 
   useEffect(() => {
@@ -179,7 +181,7 @@ export function App() {
       <FormatsModal open={formatsOpen} onClose={() => setFormatsOpen(false)} />
 
       <div
-        aria-label={`Версия приложения ${__APP_VERSION__}`}
+        aria-label={t('app.versionAria', { version: __APP_VERSION__ })}
         className="font-mono-tabular pointer-events-none fixed right-3 z-20 select-none rounded-lg border border-[var(--border-subtle)] bg-[rgba(20,20,19,0.72)] px-2 py-0.5 text-[11px] text-[var(--ink-muted)] backdrop-blur-sm"
         style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
       >

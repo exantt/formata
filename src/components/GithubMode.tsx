@@ -36,6 +36,7 @@ import {
   revealConvertedFile,
   shareConvertedFile,
 } from '../core/platformBridge';
+import { useI18n } from '../i18n';
 import { FormatBadge } from './FormatBadge';
 import { FormatCombobox } from './FormatCombobox';
 
@@ -60,6 +61,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
   onUpdateSettings,
   onRecordHistory,
 }) => {
+  const { locale, t } = useI18n();
   const [urlInput, setUrlInput] = useState('');
   const [fetchStatus, setFetchStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [fetchError, setFetchError] = useState('');
@@ -189,17 +191,16 @@ export const GithubMode: React.FC<GithubModeProps> = ({
     assetProgress.loaded + assetProgress.failed < assetProgress.total;
 
   const activeDirLabel =
-    settings.outputDir || defaultOutputDir || 'Папка загрузок';
+    settings.outputDir || defaultOutputDir || t('github.defaultDownloadsDir');
 
   return (
     <section className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-6 text-center">
         <h1 className="font-display text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
-          Конвертация с GitHub
+          {t('github.title')}
         </h1>
         <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-          Вставьте ссылку на файл из публичного репозитория — документ или изображение
-          сконвертируется с сохранением всех скриншотов и картинок.
+          {t('github.subtitle')}
         </p>
       </div>
 
@@ -211,7 +212,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                 htmlFor="github-file-url"
                 className="mb-2 block text-xs font-medium tracking-wide text-[var(--ink-secondary)] uppercase"
               >
-                Ссылка на файл в публичном репозитории
+                {t('github.urlLabel')}
               </label>
 
               <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -243,7 +244,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                         setFetchStatus('idle');
                         setFetchError('');
                       }}
-                      aria-label="Очистить ссылку"
+                      aria-label={t('github.clearUrlAria')}
                       className="interactive-btn rounded-md p-1 text-[var(--ink-muted)] hover:bg-[rgba(243,239,230,0.08)] hover:text-[var(--ink-primary)]"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -259,12 +260,12 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                   {fetchStatus === 'loading' ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Загрузка...</span>
+                      <span>{t('github.loading')}</span>
                     </>
                   ) : (
                     <>
                       <Link2 className="h-4 w-4" />
-                      <span>Загрузить</span>
+                      <span>{t('github.load')}</span>
                     </>
                   )}
                 </button>
@@ -273,19 +274,19 @@ export const GithubMode: React.FC<GithubModeProps> = ({
 
             <div className="surface-recessed rounded-2xl px-4 py-3 text-xs text-[var(--ink-secondary)]">
               <p className="leading-relaxed">
-                Поддерживаются ссылки{' '}
+                {t('github.supportedPrefix')}{' '}
                 <code className="font-mono-tabular rounded bg-[rgba(243,239,230,0.06)] px-1.5 py-0.5 text-[var(--ink-primary)]">
                   github.com/.../blob/...
                 </code>
                 ,{' '}
                 <code className="font-mono-tabular rounded bg-[rgba(243,239,230,0.06)] px-1.5 py-0.5 text-[var(--ink-primary)]">
                   raw.githubusercontent.com/...
-                </code>
-                {' '}и{' '}
+                </code>{' '}
+                {t('github.supportedAnd')}{' '}
                 <code className="font-mono-tabular rounded bg-[rgba(243,239,230,0.06)] px-1.5 py-0.5 text-[var(--ink-primary)]">
                   gist.githubusercontent.com/...
                 </code>
-                . Относительные скриншоты в Markdown и HTML подтягиваются автоматически.
+                {t('github.supportedSuffix')}
               </p>
             </div>
 
@@ -299,7 +300,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                 }}
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error)]" />
-                <span>{fetchError || 'Не удалось загрузить файл с GitHub'}</span>
+                <span>{fetchError || t('github.fetchErrorFallback')}</span>
               </div>
             )}
           </form>
@@ -319,7 +320,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                     {loaded.item.name}
                   </p>
                   <p className="font-mono-tabular text-xs text-[var(--ink-secondary)]">
-                    {formatBytes(loaded.item.size)}
+                    {formatBytes(loaded.item.size, locale)}
                   </p>
                 </div>
               </div>
@@ -330,7 +331,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium"
-                  title="Открыть исходный файл на GitHub"
+                  title={t('github.openOnGithubTitle')}
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-secondary)]" />
                   <span className="hidden sm:inline">GitHub</span>
@@ -342,7 +343,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                   className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  Другая ссылка
+                  {t('github.anotherLink')}
                 </button>
               </div>
             </div>
@@ -377,11 +378,11 @@ export const GithubMode: React.FC<GithubModeProps> = ({
             >
               <ImageIcon className="h-4 w-4 shrink-0 text-[var(--doc-accent)]" />
               <span>
-                Найдено изображений:{' '}
+                {t('github.detectedImagesPrefix')}{' '}
                 <strong className="font-mono-tabular font-semibold">
                   {loaded.detectedImageCount}
                 </strong>{' '}
-                — подтянутся из репозитория при конвертации
+                {t('github.detectedImagesSuffix')}
               </span>
             </div>
           )}
@@ -391,7 +392,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
             <div className="surface-recessed mt-3 flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-[11px] font-medium tracking-wide text-[var(--ink-muted)] uppercase">
-                  Папка сохранения
+                  {t('github.outputFolderLabel')}
                 </p>
                 <p
                   className="font-mono-tabular truncate text-xs text-[var(--ink-secondary)]"
@@ -408,8 +409,8 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                       onUpdateSettings((prev) => ({ ...prev, outputDir: null }))
                     }
                     disabled={convertStatus === 'converting'}
-                    aria-label="Сбросить папку сохранения"
-                    title="Использовать папку загрузок по умолчанию"
+                    aria-label={t('github.resetFolderAria')}
+                    title={t('github.resetFolderTitle')}
                     className="interactive-btn btn-secondary rounded-xl p-1.5 text-xs"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -422,7 +423,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                   className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium"
                 >
                   <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                  Папка
+                  {t('github.folderButton')}
                 </button>
               </div>
             </div>
@@ -438,7 +439,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
           {/* Format Combobox */}
           <div>
             <label className="mb-2 block text-xs font-medium tracking-wide text-[var(--ink-secondary)] uppercase">
-              Переделать в формат
+              {t('github.convertToLabel')}
             </label>
             <FormatCombobox
               sourceExt={loaded.item.ext}
@@ -465,7 +466,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
               }}
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error)]" />
-              <span>{convertError || 'Произошла ошибка при конвертации'}</span>
+              <span>{convertError || t('github.convertErrorFallback')}</span>
             </div>
           )}
 
@@ -483,22 +484,25 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-[var(--ink-primary)]">
                     {outputs.length === 1
-                      ? `Готово: ${outputs[0].outputName}`
-                      : `Готово файлов: ${outputs.length}`}
+                      ? t('github.doneSingle', { name: outputs[0].outputName })
+                      : t('github.doneMultiple', { count: outputs.length })}
                   </p>
                   <p className="font-mono-tabular mt-1 text-xs text-[var(--ink-secondary)]">
-                    {formatBytes(loaded.item.size)} → {formatBytes(totalOutSize)}
+                    {formatBytes(loaded.item.size, locale)} → {formatBytes(totalOutSize, locale)}
                   </p>
                   {assetProgress && assetProgress.total > 0 && (
                     <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                      Встроено изображений:{' '}
+                      {t('github.embeddedImagesLabel')}{' '}
                       <span className="font-mono-tabular font-medium text-[var(--ink-primary)]">
-                        {assetProgress.loaded} из {assetProgress.total}
+                        {t('github.embeddedImagesOf', {
+                          loaded: assetProgress.loaded,
+                          total: assetProgress.total,
+                        })}
                       </span>
                       {assetProgress.failed > 0 && (
                         <span className="text-[var(--ink-muted)]">
                           {' '}
-                          (не загружено: {assetProgress.failed})
+                          {t('github.embeddedImagesFailed', { failed: assetProgress.failed })}
                         </span>
                       )}
                     </p>
@@ -520,7 +524,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                         className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                       >
                         <Download className="h-3.5 w-3.5 text-[var(--success)]" />
-                        Скачать
+                        {t('github.download')}
                       </button>
                     )}
 
@@ -544,7 +548,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                       className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                     >
                       <ExternalLink className="h-3.5 w-3.5 text-[var(--success)]" />
-                      Открыть файл
+                      {t('github.openFile')}
                     </button>
 
                     {outputs.length === 1 && canShareFile(outputs[0]) && (
@@ -554,7 +558,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                         className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                       >
                         <Share2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                        Поделиться
+                        {t('github.share')}
                       </button>
                     )}
 
@@ -565,7 +569,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                         className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                       >
                         <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                        Показать в папке
+                        {t('github.showInFolder')}
                       </button>
                     )}
 
@@ -574,7 +578,7 @@ export const GithubMode: React.FC<GithubModeProps> = ({
                       onClick={handleReset}
                       className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                     >
-                      Ещё файл
+                      {t('github.anotherFile')}
                     </button>
                   </div>
 
@@ -601,9 +605,12 @@ export const GithubMode: React.FC<GithubModeProps> = ({
               )}
               {convertStatus === 'converting'
                 ? isFetchingImages && assetProgress
-                  ? `Подгружаем изображения: ${assetProgress.loaded + assetProgress.failed} / ${assetProgress.total}...`
-                  : `Конвертируем в ${targetLabel}...`
-                : `Конвертировать в ${targetLabel}`}
+                  ? t('github.fetchingImages', {
+                      done: assetProgress.loaded + assetProgress.failed,
+                      total: assetProgress.total,
+                    })
+                  : t('github.convertingTo', { format: targetLabel })
+                : t('github.convertTo', { format: targetLabel })}
             </button>
 
             {convertStatus === 'converting' && (

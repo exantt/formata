@@ -3,6 +3,7 @@ import { PDFDocument, PageSizes } from 'pdf-lib';
 import pdfMake from 'pdfmake/build/pdfmake';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 import htmlToPdfmake from 'html-to-pdfmake';
+import { translate } from '../../i18n';
 import { buildPrintableHtmlDocument } from './printStyles';
 import {
   canUseVisualPdfRenderer,
@@ -178,7 +179,7 @@ export async function imagesToPdfBytes(
   options: Pick<PdfConversionOptions, 'pageSize' | 'orientation'>,
 ): Promise<Uint8Array> {
   if (images.length === 0) {
-    throw new Error('Нет изображений для сборки PDF');
+    throw new Error(translate('errors.noImagesForPdf'));
   }
 
   const pdfDoc = await PDFDocument.create();
@@ -361,7 +362,7 @@ export async function pdfToImagePages(
 
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      throw new Error('Не удалось инициализировать Canvas для рендера PDF');
+      throw new Error(translate('errors.pdfCanvasInitFailed'));
     }
 
     ctx.fillStyle = '#FFFFFF';
@@ -375,7 +376,7 @@ export async function pdfToImagePages(
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error('Ошибка экспорта страницы PDF в изображение'))),
+        (b) => (b ? resolve(b) : reject(new Error(translate('errors.pdfPageExportFailed')))),
         mime,
         qNorm,
       );

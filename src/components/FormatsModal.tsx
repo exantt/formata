@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ArrowRight, X } from 'lucide-react';
-import { ALL_FORMATS, getCompatibleTargets } from '../core/formats';
+import { ALL_FORMATS, getCompatibleTargets, getFormatTitle } from '../core/formats';
+import { useI18n } from '../i18n';
 import { FormatBadge } from './FormatBadge';
 
 interface FormatsModalProps {
@@ -9,6 +10,8 @@ interface FormatsModalProps {
 }
 
 export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => {
+  const { locale, t } = useI18n();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -27,7 +30,7 @@ export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => 
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Поддерживаемые форматы"
+      aria-label={t('formatsModal.dialogAria')}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -38,16 +41,16 @@ export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => 
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)] sm:text-xl">
-              Автономные направления конвертации
+              {t('formatsModal.title')}
             </h2>
             <p className="mt-1 text-xs text-[var(--ink-secondary)] sm:text-sm">
-              Все форматы обрабатываются локально без интернета, серверов и сторонних программ.
+              {t('formatsModal.subtitle')}
             </p>
           </div>
 
           <button
             type="button"
-            aria-label="Закрыть окно"
+            aria-label={t('formatsModal.closeAria')}
             onClick={onClose}
             className="interactive-btn btn-secondary rounded-xl p-2 text-[var(--ink-secondary)]"
           >
@@ -58,7 +61,7 @@ export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => 
         <div className="space-y-6">
           <div>
             <h3 className="mb-3 text-xs font-semibold tracking-wider text-[var(--doc-accent)] uppercase">
-              Документы и текст
+              {t('formatsModal.documentsSection')}
             </h3>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {docs.map((src) => {
@@ -72,18 +75,18 @@ export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => 
                       <div className="flex items-center gap-2">
                         <FormatBadge ext={src.id} size="sm" />
                         <span className="text-sm font-medium text-[var(--ink-primary)]">
-                          {src.titleRu}
+                          {getFormatTitle(src, locale)}
                         </span>
                       </div>
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       <ArrowRight className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-                      {targets.map((t) => (
+                      {targets.map((tItem) => (
                         <span
-                          key={t.id}
+                          key={tItem.id}
                           className="font-mono-tabular rounded border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--ink-secondary)]"
                         >
-                          {t.label}
+                          {tItem.label}
                         </span>
                       ))}
                     </div>
@@ -95,7 +98,7 @@ export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => 
 
           <div>
             <h3 className="mb-3 text-xs font-semibold tracking-wider text-[var(--img-accent)] uppercase">
-              Изображения и вектор
+              {t('formatsModal.imagesSection')}
             </h3>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {imgs.map((src) => {
@@ -109,18 +112,18 @@ export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => 
                       <div className="flex items-center gap-2">
                         <FormatBadge ext={src.id} size="sm" />
                         <span className="text-sm font-medium text-[var(--ink-primary)]">
-                          {src.titleRu}
+                          {getFormatTitle(src, locale)}
                         </span>
                       </div>
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       <ArrowRight className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-                      {targets.map((t) => (
+                      {targets.map((tItem) => (
                         <span
-                          key={t.id}
+                          key={tItem.id}
                           className="font-mono-tabular rounded border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--ink-secondary)]"
                         >
-                          {t.label}
+                          {tItem.label}
                         </span>
                       ))}
                     </div>
@@ -132,20 +135,26 @@ export const FormatsModal: React.FC<FormatsModalProps> = ({ open, onClose }) => 
 
           <div className="surface-recessed rounded-2xl p-4">
             <h3 className="text-xs font-semibold tracking-wider text-[var(--accent-primary)] uppercase">
-              Установка на телефон и Mac (PWA)
+              {t('formatsModal.pwaTitle')}
             </h3>
             <ul className="mt-2 space-y-1.5 text-xs text-[var(--ink-secondary)]">
               <li>
-                <strong className="text-[var(--ink-primary)]">iPhone / iPad (Safari):</strong>{' '}
-                «Поделиться» → «На экран „Домой“». Работает полностью оффлайн.
+                <strong className="text-[var(--ink-primary)]">
+                  {t('formatsModal.pwaIosLabel')}
+                </strong>{' '}
+                {t('formatsModal.pwaIosText')}
               </li>
               <li>
-                <strong className="text-[var(--ink-primary)]">Android (Chrome):</strong> кнопка
-                «Установить» сверху или меню браузера → «Добавить на гл. экран».
+                <strong className="text-[var(--ink-primary)]">
+                  {t('formatsModal.pwaAndroidLabel')}
+                </strong>{' '}
+                {t('formatsModal.pwaAndroidText')}
               </li>
               <li>
-                <strong className="text-[var(--ink-primary)]">Mac / Windows:</strong> Safari →
-                «Добавить в Dock», либо Chrome / Edge → «Установить приложение Formata».
+                <strong className="text-[var(--ink-primary)]">
+                  {t('formatsModal.pwaDesktopLabel')}
+                </strong>{' '}
+                {t('formatsModal.pwaDesktopText')}
               </li>
             </ul>
           </div>

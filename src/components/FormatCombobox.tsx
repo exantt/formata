@@ -5,9 +5,12 @@ import {
   FormatId,
   FormatMeta,
   getCompatibleTargets,
+  getFormatHint,
+  getFormatTitle,
   getQuickPicks,
   searchFormats,
 } from '../core/formats';
+import { useI18n } from '../i18n';
 import { FormatBadge } from './FormatBadge';
 
 interface FormatComboboxProps {
@@ -26,13 +29,16 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
   candidates,
   value,
   onChange,
-  placeholder = 'Выберите или введите формат (pdf, docx, jpg...)',
+  placeholder,
   compact = false,
   showQuickPicks = false,
-  ariaLabel = 'Выбор целевого формата',
+  ariaLabel,
 }) => {
+  const { locale, t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const resolvedPlaceholder = placeholder ?? t('combobox.placeholder');
+  const resolvedAriaLabel = ariaLabel ?? t('combobox.ariaLabel');
 
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -146,17 +152,21 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
           type="text"
           role="combobox"
           aria-expanded={isOpen}
-          aria-label={ariaLabel}
+          aria-label={resolvedAriaLabel}
           value={
             isOpen
               ? query
               : selectedMeta
                 ? compact
                   ? selectedMeta.label
-                  : `${selectedMeta.label} — ${selectedMeta.titleRu}`
+                  : `${selectedMeta.label} — ${getFormatTitle(selectedMeta, locale)}`
                 : ''
           }
-          placeholder={selectedMeta && isOpen ? `Поиск (сейчас ${selectedMeta.label})...` : placeholder}
+          placeholder={
+            selectedMeta && isOpen
+              ? t('combobox.searchCurrent', { label: selectedMeta.label })
+              : resolvedPlaceholder
+          }
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -171,7 +181,7 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
         {isOpen && query && (
           <button
             type="button"
-            aria-label="Очистить поиск"
+            aria-label={t('combobox.clearSearchAria')}
             onClick={(e) => {
               e.stopPropagation();
               setQuery('');
@@ -185,7 +195,7 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
 
         <button
           type="button"
-          aria-label="Раскрыть список форматов"
+          aria-label={t('combobox.toggleListAria')}
           onClick={(e) => {
             e.stopPropagation();
             const next = !isOpen;
@@ -210,14 +220,14 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
         >
           {flatFiltered.length === 0 ? (
             <div className="px-3 py-5 text-center text-sm text-[var(--ink-muted)]">
-              Подходящий формат не найден
+              {t('combobox.noMatch')}
             </div>
           ) : (
             <div className="space-y-2">
               {grouped.docs.length > 0 && (
                 <div>
                   <div className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                    Документы
+                    {t('combobox.groupDocuments')}
                   </div>
                   <div className="space-y-0.5">
                     {grouped.docs.map((item) => {
@@ -245,10 +255,10 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
                             <FormatBadge ext={item.id} size="sm" />
                             <div className="min-w-0">
                               <div className="truncate text-sm font-medium text-[var(--ink-primary)]">
-                                {item.titleRu}
+                                {getFormatTitle(item, locale)}
                               </div>
                               <div className="truncate text-xs text-[var(--ink-muted)]">
-                                {item.hintRu}
+                                {getFormatHint(item, locale)}
                               </div>
                             </div>
                           </div>
@@ -265,7 +275,7 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
               {grouped.imgs.length > 0 && (
                 <div>
                   <div className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                    Изображения
+                    {t('combobox.groupImages')}
                   </div>
                   <div className="space-y-0.5">
                     {grouped.imgs.map((item) => {
@@ -293,10 +303,10 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
                             <FormatBadge ext={item.id} size="sm" />
                             <div className="min-w-0">
                               <div className="truncate text-sm font-medium text-[var(--ink-primary)]">
-                                {item.titleRu}
+                                {getFormatTitle(item, locale)}
                               </div>
                               <div className="truncate text-xs text-[var(--ink-muted)]">
-                                {item.hintRu}
+                                {getFormatHint(item, locale)}
                               </div>
                             </div>
                           </div>
@@ -317,7 +327,7 @@ export const FormatCombobox: React.FC<FormatComboboxProps> = ({
       {/* Optional Quick Picks */}
       {showQuickPicks && quickPickIds.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-[var(--ink-muted)]">Быстрый выбор:</span>
+          <span className="mr-1 text-xs text-[var(--ink-muted)]">{t('combobox.quickPicks')}</span>
           {quickPickIds.map((id) => {
             const active = value === id;
             return (

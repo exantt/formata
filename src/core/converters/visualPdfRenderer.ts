@@ -1,4 +1,5 @@
 import { PDFArray, PDFDocument, PDFName, PDFPage, PDFString } from 'pdf-lib';
+import { translate } from '../../i18n';
 import { DOCUMENT_RENDER_CSS } from './printStyles';
 
 export interface PdfLinkAnnotation {
@@ -210,7 +211,7 @@ async function svgMarkupToPngBytes(
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
     el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error('Не удалось отрисовать SVG-страницу для PDF'));
+    el.onerror = () => reject(new Error(translate('errors.pdfSvgRenderFailed')));
     el.src = dataUrl;
   });
 
@@ -219,7 +220,7 @@ async function svgMarkupToPngBytes(
   canvas.height = Math.round(pageH * scale);
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('Canvas 2D недоступен при экспорте PDF');
+    throw new Error(translate('errors.pdfCanvasUnavailable'));
   }
 
   ctx.fillStyle = '#FFFFFF';
@@ -229,7 +230,7 @@ async function svgMarkupToPngBytes(
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('Не удалось сохранить PNG страницы PDF'))),
+      (b) => (b ? resolve(b) : reject(new Error(translate('errors.pdfPngSaveFailed')))),
       'image/png',
     );
   });

@@ -37,6 +37,7 @@ import {
   SelectedFileItem,
   shareConvertedFile,
 } from '../core/platformBridge';
+import { useI18n } from '../i18n';
 import { DropZone } from './DropZone';
 import { FormatBadge } from './FormatBadge';
 import { FormatCombobox } from './FormatCombobox';
@@ -76,6 +77,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
   history,
   onRecordHistory,
 }) => {
+  const { locale, t } = useI18n();
   const [queue, setQueue] = useState<QueueEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState<FormatId | ''>('');
   const [mergeImagesToPdf, setMergeImagesToPdf] = useState(false);
@@ -201,7 +203,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
           ),
         );
         onRecordHistory(
-          `Объединено (${mergeItems.length} фото)`,
+          t('detailed.mergedHistoryName', { count: mergeItems.length }),
           'pdf',
           [mergedOut],
         );
@@ -246,10 +248,10 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-xl font-semibold text-[var(--ink-primary)] sm:text-2xl">
-            Пакетный режим и параметры
+            {t('detailed.title')}
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-            Задайте формат каждому файлу или всему списку сразу, настройте папку и качество.
+            {t('detailed.subtitle')}
           </p>
         </div>
       </div>
@@ -270,7 +272,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
             type="button"
             onClick={() => setActionError('')}
             className="interactive-btn rounded-lg p-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            aria-label="Скрыть ошибку"
+            aria-label={t('detailed.dismissErrorAria')}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -295,7 +297,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
                 <div className="flex items-center gap-2">
                   <span className="font-display text-sm font-semibold text-[var(--ink-primary)]">
-                    Очередь
+                    {t('detailed.queueTitle')}
                   </span>
                   <span className="font-mono-tabular rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-recessed)] px-2 py-0.5 text-xs text-[var(--ink-secondary)]">
                     {queue.length}
@@ -308,9 +310,9 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                       candidates={OUTPUT_FORMATS}
                       value={globalFormat}
                       onChange={handleGlobalFormatChange}
-                      placeholder="Формат для всех..."
+                      placeholder={t('detailed.globalFormatPlaceholder')}
                       compact
-                      ariaLabel="Формат для всех файлов"
+                      ariaLabel={t('detailed.globalFormatAria')}
                     />
                   </div>
                   <button
@@ -320,7 +322,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                     className="interactive-btn btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Очистить
+                    {t('detailed.clear')}
                   </button>
                 </div>
               </div>
@@ -342,13 +344,16 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           {entry.item.name}
                         </p>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
-                          <span className="font-mono-tabular">{formatBytes(entry.item.size)}</span>
+                          <span className="font-mono-tabular">
+                            {formatBytes(entry.item.size, locale)}
+                          </span>
                           {entry.status === 'done' && entry.outputs[0] && (
                             <span className="inline-flex items-center gap-1 text-[var(--success)]">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               <span className="font-mono-tabular">
                                 {formatBytes(
                                   entry.outputs.reduce((s, o) => s + o.outputSize, 0),
+                                  locale,
                                 )}
                               </span>
                             </span>
@@ -356,7 +361,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           {entry.status === 'converting' && (
                             <span className="inline-flex items-center gap-1 text-[var(--accent-primary)]">
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              В работе...
+                              {t('detailed.statusConverting')}
                             </span>
                           )}
                           {entry.status === 'error' && (
@@ -365,7 +370,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                               title={entry.error}
                             >
                               <AlertCircle className="h-3.5 w-3.5" />
-                              {entry.error || 'Ошибка'}
+                              {entry.error || t('detailed.statusError')}
                             </span>
                           )}
                         </div>
@@ -387,7 +392,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                             );
                           }}
                           compact
-                          ariaLabel={`Целевой формат для ${entry.item.name}`}
+                          ariaLabel={t('detailed.itemTargetAria', { name: entry.item.name })}
                         />
                       </div>
 
@@ -396,7 +401,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           {!isTauriRuntime() && (
                             <button
                               type="button"
-                              title="Скачать результат"
+                              title={t('detailed.downloadResult')}
                               onClick={() => downloadConvertedFile(entry.outputs[0])}
                               className="interactive-btn btn-secondary rounded-xl p-2 text-[var(--success)]"
                             >
@@ -405,7 +410,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           )}
                           <button
                             type="button"
-                            title="Открыть результат"
+                            title={t('detailed.openResult')}
                             onClick={() => handleOpenOutput(entry.outputs[0])}
                             className="interactive-btn btn-secondary rounded-xl p-2 text-[var(--success)]"
                           >
@@ -414,7 +419,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           {canShareFile(entry.outputs[0]) && (
                             <button
                               type="button"
-                              title="Поделиться"
+                              title={t('detailed.share')}
                               onClick={() => handleShareOutput(entry.outputs[0])}
                               className="interactive-btn btn-secondary rounded-xl p-2 text-[var(--accent-primary)]"
                             >
@@ -424,7 +429,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           {isTauriRuntime() && (
                             <button
                               type="button"
-                              title="Показать в папке"
+                              title={t('detailed.showInFolder')}
                               onClick={() => handleRevealOutput(entry.outputs[0])}
                               className="interactive-btn btn-secondary rounded-xl p-2 text-[var(--accent-primary)]"
                             >
@@ -437,7 +442,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                       <button
                         type="button"
                         disabled={isRunning}
-                        title="Убрать из очереди"
+                        title={t('detailed.removeFromQueue')}
                         onClick={() =>
                           setQueue((prev) => prev.filter((_, i) => i !== idx))
                         }
@@ -455,7 +460,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
           {queue.length === 0 && (
             <div className="surface-elevated rounded-3xl p-8 text-center">
               <p className="text-sm text-[var(--ink-secondary)]">
-                Очередь пуста. Перетащите файлы выше, чтобы настроить и запустить пакетную конвертацию.
+                {t('detailed.emptyQueue')}
               </p>
             </div>
           )}
@@ -467,7 +472,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
             {/* Output Directory */}
             <div>
               <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
-                Куда сохранять
+                {t('detailed.outputTitle')}
               </h2>
 
               {isTauriRuntime() ? (
@@ -484,7 +489,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           : 'text-[var(--ink-secondary)] border border-transparent'
                       }`}
                     >
-                      Рядом с файлом
+                      {t('detailed.nextToFile')}
                     </button>
                     <button
                       type="button"
@@ -495,7 +500,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           : 'text-[var(--ink-secondary)] border border-transparent'
                       }`}
                     >
-                      Выбрать папку
+                      {t('detailed.chooseFolder')}
                     </button>
                   </div>
 
@@ -512,14 +517,14 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                         onClick={handleChooseDir}
                         className="interactive-btn shrink-0 text-xs font-medium text-[var(--accent-primary)] hover:underline"
                       >
-                        Изменить
+                        {t('detailed.change')}
                       </button>
                     </div>
                   )}
                 </div>
               ) : (
                 <p className="mt-2 text-xs text-[var(--ink-muted)]">
-                  В веб-режиме результаты скачиваются в папку загрузок браузера. В приложении Windows/Android сохраняются в выбранный каталог.
+                  {t('detailed.webOutputHint')}
                 </p>
               )}
 
@@ -532,7 +537,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                   }
                   className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
                 />
-                Не перезаписывать (добавлять номер)
+                {t('detailed.noOverwrite')}
               </label>
             </div>
 
@@ -541,12 +546,12 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
             {/* Image Options */}
             <div className="space-y-3">
               <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
-                Изображения
+                {t('detailed.imagesTitle')}
               </h2>
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="text-[var(--ink-secondary)]">Качество JPG / WEBP</span>
+                  <span className="text-[var(--ink-secondary)]">{t('detailed.jpgWebpQuality')}</span>
                   <span className="font-mono-tabular text-[var(--ink-primary)]">
                     {settings.image.quality}%
                   </span>
@@ -569,7 +574,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="mb-1 block text-xs text-[var(--ink-secondary)]">
-                    Макс. ширина
+                    {t('detailed.maxWidth')}
                   </label>
                   <select
                     value={settings.image.maxWidth ?? ''}
@@ -584,7 +589,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                     }
                     className="surface-recessed w-full rounded-xl px-2.5 py-1.5 text-xs text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
                   >
-                    <option value="">Оригинал</option>
+                    <option value="">{t('detailed.original')}</option>
                     <option value="1920">1920 px</option>
                     <option value="1280">1280 px</option>
                     <option value="800">800 px</option>
@@ -593,7 +598,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
 
                 <div>
                   <label className="mb-1 block text-xs text-[var(--ink-secondary)]">
-                    Масштаб SVG
+                    {t('detailed.svgScale')}
                   </label>
                   <select
                     value={settings.image.svgScale}
@@ -605,9 +610,9 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                     }
                     className="surface-recessed w-full rounded-xl px-2.5 py-1.5 text-xs text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
                   >
-                    <option value="1">1× (базовый)</option>
-                    <option value="2">2× (чёткий)</option>
-                    <option value="3">3× (высокий)</option>
+                    <option value="1">{t('detailed.svgScale1')}</option>
+                    <option value="2">{t('detailed.svgScale2')}</option>
+                    <option value="3">{t('detailed.svgScale3')}</option>
                   </select>
                 </div>
               </div>
@@ -618,13 +623,13 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
             {/* PDF Options */}
             <div className="space-y-3">
               <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
-                Параметры PDF
+                {t('detailed.pdfTitle')}
               </h2>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="mb-1 block text-xs text-[var(--ink-secondary)]">
-                    Размер листа
+                    {t('detailed.pageSize')}
                   </label>
                   <select
                     value={settings.pdf.pageSize}
@@ -641,13 +646,13 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                   >
                     <option value="A4">A4</option>
                     <option value="LETTER">Letter</option>
-                    <option value="fit">По фото</option>
+                    <option value="fit">{t('detailed.pageSizeFit')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs text-[var(--ink-secondary)]">
-                    Ориентация
+                    {t('detailed.orientation')}
                   </label>
                   <select
                     value={settings.pdf.orientation}
@@ -662,15 +667,15 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                     }
                     className="surface-recessed w-full rounded-xl px-2.5 py-1.5 text-xs text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
                   >
-                    <option value="portrait">Книжная</option>
-                    <option value="landscape">Альбомная</option>
+                    <option value="portrait">{t('detailed.portrait')}</option>
+                    <option value="landscape">{t('detailed.landscape')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs text-[var(--ink-secondary)]">
-                  Рендер PDF → Картинка
+                  {t('detailed.pdfRenderLabel')}
                 </label>
                 <select
                   value={settings.pdf.imageScale}
@@ -682,9 +687,9 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                   }
                   className="surface-recessed w-full rounded-xl px-2.5 py-1.5 text-xs text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
                 >
-                  <option value="1.5">1.5× (компактно)</option>
-                  <option value="2">2× (стандарт)</option>
-                  <option value="3">3× (печать)</option>
+                  <option value="1.5">{t('detailed.pdfRender15')}</option>
+                  <option value="2">{t('detailed.pdfRender2')}</option>
+                  <option value="3">{t('detailed.pdfRender3')}</option>
                 </select>
               </div>
 
@@ -704,12 +709,12 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                 <span className="flex-1">
                   <span className="inline-flex items-center gap-1 font-medium">
                     <Layers className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                    Объединить фото в один PDF
+                    {t('detailed.mergeImagesTitle')}
                   </span>
                   <span className="mt-0.5 block text-[11px] text-[var(--ink-muted)]">
                     {pdfImageMergeCount >= 2
-                      ? `Будет собран один PDF из ${pdfImageMergeCount} изображений`
-                      : 'Доступно при 2+ изображениях с форматом PDF'}
+                      ? t('detailed.mergeImagesActive', { count: pdfImageMergeCount })
+                      : t('detailed.mergeImagesInactive')}
                   </span>
                 </span>
               </label>
@@ -725,8 +730,8 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
               >
                 <Play className="h-4 w-4" />
                 {isRunning
-                  ? `Готово ${progress.done} из ${progress.total}`
-                  : `Конвертировать все (${queue.length})`}
+                  ? t('detailed.progressDone', { done: progress.done, total: progress.total })
+                  : t('detailed.convertAll', { count: queue.length })}
               </button>
 
               {isRunning && progress.total > 0 && (
@@ -749,7 +754,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
             >
               <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
                 <History className="h-4 w-4 text-[var(--accent-primary)]" />
-                История сессии ({history.length})
+                {t('detailed.historyTitle', { count: history.length })}
               </span>
               <ChevronDown
                 className={`h-4 w-4 text-[var(--ink-secondary)] transition-transform duration-200 ${
@@ -762,7 +767,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
               <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
                 {history.length === 0 ? (
                   <p className="text-xs text-[var(--ink-muted)]">
-                    Завершённых конвертаций пока нет.
+                    {t('detailed.historyEmpty')}
                   </p>
                 ) : (
                   history.map((h) => (
@@ -783,7 +788,7 @@ export const DetailedMode: React.FC<DetailedModeProps> = ({
                           type="button"
                           onClick={() => handleOpenOutput(h.outputs[0])}
                           className="interactive-btn btn-secondary shrink-0 rounded-lg p-1.5 text-[var(--success)]"
-                          title="Открыть"
+                          title={t('detailed.open')}
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </button>
