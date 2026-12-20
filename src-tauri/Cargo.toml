@@ -1,6 +1,6 @@
 [package]
 name = "formata"
-version = "1.0.2"
+version = "1.0.3"
 description = "Formata — автономный кроссплатформенный конвертер файлов"
 authors = ["Formata"]
 edition = "2021"

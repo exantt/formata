@@ -6,7 +6,18 @@ import { I18nProvider } from './i18n';
 import './index.css';
 
 if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) {
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      registration.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          registration.update().catch(() => {});
+        }
+      });
+    },
+  });
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
