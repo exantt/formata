@@ -2,7 +2,7 @@ import React from 'react';
 import { Download, Grid2X2, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../i18n';
 
-export type AppMode = 'simple' | 'detailed' | 'github';
+export type AppMode = 'simple' | 'detailed' | 'compress' | 'github';
 
 interface TopBarProps {
   mode: AppMode;
@@ -81,7 +81,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={() => onModeChange('simple')}
             aria-pressed={mode === 'simple'}
-            className={`interactive-btn flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium sm:flex-initial sm:px-4 sm:text-sm ${
+            className={`interactive-btn flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium sm:flex-initial sm:px-3.5 sm:text-sm ${
               mode === 'simple'
                 ? 'bg-[var(--surface-floating)] text-[var(--ink-primary)] border border-[var(--border-strong)] shadow-sm'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent'
@@ -93,7 +93,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={() => onModeChange('detailed')}
             aria-pressed={mode === 'detailed'}
-            className={`interactive-btn flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium sm:flex-initial sm:px-4 sm:text-sm ${
+            className={`interactive-btn flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium sm:flex-initial sm:px-3.5 sm:text-sm ${
               mode === 'detailed'
                 ? 'bg-[var(--surface-floating)] text-[var(--ink-primary)] border border-[var(--border-strong)] shadow-sm'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent'
@@ -103,9 +103,21 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => onModeChange('compress')}
+            aria-pressed={mode === 'compress'}
+            className={`interactive-btn flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium sm:flex-initial sm:px-3.5 sm:text-sm ${
+              mode === 'compress'
+                ? 'bg-[var(--surface-floating)] text-[var(--ink-primary)] border border-[var(--border-strong)] shadow-sm'
+                : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent'
+            }`}
+          >
+            {t('topBar.modeCompress')}
+          </button>
+          <button
+            type="button"
             onClick={() => onModeChange('github')}
             aria-pressed={mode === 'github'}
-            className={`interactive-btn inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium sm:flex-initial sm:px-4 sm:text-sm ${
+            className={`interactive-btn inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium sm:flex-initial sm:gap-1.5 sm:px-3.5 sm:text-sm ${
               mode === 'github'
                 ? 'bg-[var(--surface-floating)] text-[var(--ink-primary)] border border-[var(--border-strong)] shadow-sm'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent'
@@ -113,7 +125,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             <svg
               viewBox="0 0 16 16"
-              className={`h-3.5 w-3.5 shrink-0 ${
+              className={`h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5 ${
                 mode === 'github' ? 'text-[var(--accent-primary)]' : 'text-current'
               }`}
               fill="currentColor"

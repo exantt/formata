@@ -7,6 +7,10 @@ interface DropZoneProps {
   multiple: boolean;
   compact?: boolean;
   isExternalDragHover?: boolean;
+  acceptExtensions?: string[];
+  customPrompt?: string;
+  customHint?: string;
+  formatTags?: string[];
   onFilesAdded: (items: SelectedFileItem[]) => void;
 }
 
@@ -14,6 +18,10 @@ export const DropZone: React.FC<DropZoneProps> = ({
   multiple,
   compact = false,
   isExternalDragHover = false,
+  acceptExtensions,
+  customPrompt,
+  customHint,
+  formatTags,
   onFilesAdded,
 }) => {
   const { t } = useI18n();
@@ -21,7 +29,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
   const dragging = isHtmlDragOver || isExternalDragHover;
 
   const handleBrowse = async () => {
-    const picked = await pickFilesDialog(multiple);
+    const picked = await pickFilesDialog(multiple, acceptExtensions);
     if (picked.length > 0) {
       onFilesAdded(picked);
     }
@@ -82,25 +90,33 @@ export const DropZone: React.FC<DropZoneProps> = ({
       >
         {dragging
           ? t('dropZone.dropToAdd')
-          : multiple
-            ? t('dropZone.promptMultiple')
-            : t('dropZone.promptSingle')}
+          : customPrompt
+            ? customPrompt
+            : multiple
+              ? t('dropZone.promptMultiple')
+              : t('dropZone.promptSingle')}
       </p>
 
       <p className="mt-1.5 text-xs text-[var(--ink-secondary)] sm:text-sm">
-        {multiple ? t('dropZone.hintMultiple') : t('dropZone.hintSingle')}
+        {customHint
+          ? customHint
+          : multiple
+            ? t('dropZone.hintMultiple')
+            : t('dropZone.hintSingle')}
       </p>
 
       {!compact && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-          {['DOCX', 'PDF', 'MD', 'HTML', 'RTF', 'TXT', 'JPG', 'PNG', 'WEBP', 'SVG'].map((tag) => (
-            <span
-              key={tag}
-              className="font-mono-tabular rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]"
-            >
-              {tag}
-            </span>
-          ))}
+          {(formatTags ?? ['DOCX', 'PDF', 'MD', 'HTML', 'RTF', 'TXT', 'JPG', 'PNG', 'WEBP', 'SVG']).map(
+            (tag) => (
+              <span
+                key={tag}
+                className="font-mono-tabular rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]"
+              >
+                {tag}
+              </span>
+            ),
+          )}
         </div>
       )}
     </div>

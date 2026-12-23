@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppMode, TopBar } from './components/TopBar';
 import { SimpleMode } from './components/SimpleMode';
 import { DetailedMode, HistoryEntry } from './components/DetailedMode';
+import { CompressMode } from './components/CompressMode';
 import { GithubMode } from './components/GithubMode';
 import { FormatsModal } from './components/FormatsModal';
 import { FormatId } from './core/formats';
@@ -24,6 +25,7 @@ export function App() {
   const [formatsOpen, setFormatsOpen] = useState(false);
   const [isExternalDragHover, setIsExternalDragHover] = useState(false);
   const [droppedSimpleFile, setDroppedSimpleFile] = useState<SelectedFileItem | null>(null);
+  const [droppedCompressFile, setDroppedCompressFile] = useState<SelectedFileItem | null>(null);
   const [droppedBatchFiles, setDroppedBatchFiles] = useState<SelectedFileItem[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -54,6 +56,10 @@ export function App() {
             setDroppedBatchFiles(items);
           } else if (items[0]) {
             setDroppedSimpleFile(items[0]);
+          }
+        } else if (mode === 'compress') {
+          if (items[0]) {
+            setDroppedCompressFile(items[0]);
           }
         } else if (mode === 'github') {
           if (items.length > 1) {
@@ -121,6 +127,7 @@ export function App() {
   }, [installPrompt]);
 
   const consumeSimple = useCallback(() => setDroppedSimpleFile(null), []);
+  const consumeCompress = useCallback(() => setDroppedCompressFile(null), []);
   const consumeBatch = useCallback(() => setDroppedBatchFiles([]), []);
 
   return (
@@ -157,6 +164,15 @@ export function App() {
             isExternalDragHover={isExternalDragHover}
             externalDroppedFile={droppedSimpleFile}
             onConsumeDroppedFile={consumeSimple}
+            onRecordHistory={recordHistory}
+          />
+        ) : mode === 'compress' ? (
+          <CompressMode
+            settings={settings}
+            onUpdateSettings={setSettings}
+            isExternalDragHover={isExternalDragHover}
+            externalDroppedFile={droppedCompressFile}
+            onConsumeDroppedFile={consumeCompress}
             onRecordHistory={recordHistory}
           />
         ) : mode === 'github' ? (

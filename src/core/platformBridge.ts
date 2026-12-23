@@ -281,31 +281,41 @@ export function filesFromBrowserList(fileList: FileList | File[]): SelectedFileI
   }));
 }
 
-export async function pickFilesDialog(multiple: boolean): Promise<SelectedFileItem[]> {
+export async function pickFilesDialog(
+  multiple: boolean,
+  acceptExtensions?: string[],
+): Promise<SelectedFileItem[]> {
+  const defaultExtensions = [
+    'docx',
+    'pdf',
+    'md',
+    'markdown',
+    'html',
+    'htm',
+    'txt',
+    'rtf',
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'bmp',
+    'ico',
+    'svg',
+  ];
+  const extensions =
+    acceptExtensions && acceptExtensions.length > 0 ? acceptExtensions : defaultExtensions;
+
   if (isTauriRuntime()) {
     const selected = await open({
       multiple,
       title: multiple ? translate('dialog.pickMultipleTitle') : translate('dialog.pickSingleTitle'),
       filters: [
         {
-          name: translate('dialog.supportedFilesFilter'),
-          extensions: [
-            'docx',
-            'pdf',
-            'md',
-            'markdown',
-            'html',
-            'htm',
-            'txt',
-            'rtf',
-            'jpg',
-            'jpeg',
-            'png',
-            'webp',
-            'bmp',
-            'ico',
-            'svg',
-          ],
+          name:
+            extensions.length === 1 && extensions[0].toLowerCase() === 'pdf'
+              ? 'PDF'
+              : translate('dialog.supportedFilesFilter'),
+          extensions,
         },
       ],
     });
@@ -319,8 +329,7 @@ export async function pickFilesDialog(multiple: boolean): Promise<SelectedFileIt
     input.type = 'file';
     input.multiple = multiple;
     if (!isIosBrowser()) {
-      input.accept =
-        '.docx,.pdf,.md,.markdown,.html,.htm,.txt,.rtf,.jpg,.jpeg,.png,.webp,.bmp,.ico,.svg';
+      input.accept = extensions.map((ext) => `.${ext.replace(/^\./, '').toLowerCase()}`).join(',');
     }
     input.onchange = () => {
       const files = input.files ? filesFromBrowserList(input.files) : [];
@@ -390,7 +399,7 @@ export async function subscribeTauriFileDrop(
   return unlisten;
 }
 
-async function readSourceBytes(item: SelectedFileItem): Promise<Uint8Array> {
+export async function readSourceBytes(item: SelectedFileItem): Promise<Uint8Array> {
   if (isTauriRuntime() && item.path) {
     const buf = await invoke<ArrayBuffer>('read_file_bytes', { path: item.path });
     return new Uint8Array(buf);
@@ -399,6 +408,46 @@ async function readSourceBytes(item: SelectedFileItem): Promise<Uint8Array> {
     return new Uint8Array(await item.browserFile.arrayBuffer());
   }
   throw new Error(translate('errors.sourceUnavailable'));
+}
+
+export async function saveOutputFileBytes(
+  sourceItem: SelectedFileItem,
+  targetExt: FormatId,
+  bytes: Uint8Array,
+  settings: ConversionJobSettings,
+  suffix = '',
+): Promise<ConvertOutputRecord> {
+  const inTauri = isTauriRuntime();
+  const hasLocalSource = inTauri && Boolean(sourceItem.path);
+  const optSuffix = suffix || null;
+
+  if (hasLocalSource && sourceItem.path) {
+    return invoke<{
+      outputPath: string;
+      outputName: string;
+      outputSize: number;
+    }>('write_converted_file', {
+      sourcePath: sourceItem.path,
+      targetExt,
+      bytes: Array.from(bytes),
+      outputDir: settings.outputDir,
+      overwrite: settings.overwrite,
+      suffix: optSuffix,
+    });
+  }
+  if (inTauri) {
+    return saveOutputBytesInTauri(sourceItem.name, targetExt, bytes, settings, optSuffix);
+  }
+  const outName = replaceExt(sourceItem.name, targetExt, suffix);
+  const dl = triggerBrowserDownload(bytes, outName, targetExt);
+  return {
+    outputPath: outName,
+    outputName: outName,
+    outputSize: bytes.byteLength,
+    blobUrl: dl.blobUrl,
+    mimeType: dl.mimeType,
+    blob: dl.blob,
+  };
 }
 
 export async function convertSingleItem(

@@ -25,7 +25,7 @@ export interface PdfImageInput {
 }
 
 let workerInitialized = false;
-async function getPdfJs() {
+export async function getPdfJs() {
   const pdfjsLib = await import('pdfjs-dist');
   if (!workerInitialized) {
     if (typeof window !== 'undefined' && typeof Worker !== 'undefined') {
