@@ -193,6 +193,10 @@ const ru = {
   'compress.paramText': 'Векторный текст',
   'compress.paramTextKept': 'Сохраняется',
   'compress.paramTextRaster': 'Растеризация',
+  'compress.paramCodec': 'Кодек',
+  'compress.codecLineArt': '{bpc}-bit ч/б',
+  'compress.codecJpeg': 'JPEG {q}%',
+  'compress.structuralSaved': 'Структура и метаданные: −{saved} без потерь',
   'compress.alreadyOptimal':
     'Этот PDF уже оптимально сжат — существенное уменьшение размера недоступно.',
   'compress.outputFolderLabel': 'Папка сохранения',
@@ -493,6 +497,10 @@ const en: Record<TranslationKey, string> = {
   'compress.paramText': 'Vector text',
   'compress.paramTextKept': 'Preserved',
   'compress.paramTextRaster': 'Rasterized',
+  'compress.paramCodec': 'Codec',
+  'compress.codecLineArt': '{bpc}-bit B&W',
+  'compress.codecJpeg': 'JPEG {q}%',
+  'compress.structuralSaved': 'Structure & metadata: −{saved} lossless',
   'compress.alreadyOptimal':
     'This PDF is already compact — significant further reduction is not available.',
   'compress.outputFolderLabel': 'Output folder',

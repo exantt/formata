@@ -70,7 +70,34 @@ interface PresetChip {
 function getQualityMeta(
   jpegQuality: number,
   t: ReturnType<typeof useI18n>['t'],
+  codecKind?: 'jpeg' | 'flate-gray',
+  bitsPerComponent?: 1 | 2 | 4 | 8,
 ): { label: string; color: string; bg: string; border: string } {
+  if (codecKind === 'flate-gray') {
+    if ((bitsPerComponent ?? 4) >= 4) {
+      return {
+        label: t('compress.qualityHigh'),
+        color: 'var(--success)',
+        bg: 'var(--success-soft)',
+        border: 'var(--success-border)',
+      };
+    }
+    if (bitsPerComponent === 2) {
+      return {
+        label: t('compress.qualityGood'),
+        color: 'var(--img-accent)',
+        bg: 'var(--img-soft)',
+        border: 'var(--img-border)',
+      };
+    }
+    return {
+      label: t('compress.qualityMedium'),
+      color: 'var(--doc-accent)',
+      bg: 'var(--doc-soft)',
+      border: 'var(--doc-border)',
+    };
+  }
+
   if (jpegQuality >= 0.78) {
     return {
       label: t('compress.qualityHigh'),
@@ -238,12 +265,14 @@ export const CompressMode: React.FC<CompressModeProps> = ({
         setStrategy(analyzed.defaultStrategy);
 
         const defaultBounds = analyzed.bounds[analyzed.defaultStrategy];
-        const initialTarget = Math.round(
-          Math.min(
-            defaultBounds.maxBytes,
-            Math.max(defaultBounds.minBytes, analyzed.originalSize * 0.5),
-          ),
-        );
+        const halfOrig = Math.round(analyzed.originalSize * 0.5);
+        const initialTarget =
+          halfOrig < defaultBounds.maxBytes && halfOrig > defaultBounds.minBytes
+            ? halfOrig
+            : Math.round(
+                defaultBounds.minBytes +
+                  (defaultBounds.maxBytes - defaultBounds.minBytes) * 0.62,
+              );
         setTargetBytes(initialTarget);
         syncTargetInputFromBytes(initialTarget, defaultBounds.maxBytes);
         setAnalyzeStatus('ready');
@@ -294,7 +323,7 @@ export const CompressMode: React.FC<CompressModeProps> = ({
     if (next === 'rasterize' && !analysis.rasterPreviewSource) {
       setCalibratingRaster(true);
       try {
-        activeAnalysis = await ensureRasterizeCalibration(pdfBytes, analysis);
+        activeAnalysis = await ensureRasterizeCalibration(analysis.optimizedBaseBytes, analysis);
         analysisRef.current = activeAnalysis;
         setAnalysis(activeAnalysis);
       } catch (err) {
@@ -333,6 +362,7 @@ export const CompressMode: React.FC<CompressModeProps> = ({
         originalBytes: img.originalStreamBytes,
         width: img.width,
         height: img.height,
+        contentKind: img.contentKind,
       };
     }
     if (analysis.rasterPreviewSource) {
@@ -342,6 +372,7 @@ export const CompressMode: React.FC<CompressModeProps> = ({
         originalBytes: Math.round(analysis.originalSize / Math.max(1, analysis.pageCount)),
         width: analysis.rasterPreviewSource.width,
         height: analysis.rasterPreviewSource.height,
+        contentKind: analysis.rasterPageKind,
       };
     }
     return null;
@@ -392,6 +423,8 @@ export const CompressMode: React.FC<CompressModeProps> = ({
         activePreviewDescriptor.originalBytes,
         solved.params,
         strategy,
+        undefined,
+        activePreviewDescriptor.contentKind,
       )
         .then((res) => {
           if (cancelled) return;
@@ -613,7 +646,12 @@ export const CompressMode: React.FC<CompressModeProps> = ({
       ? ((targetBytes - activeBounds.minBytes) / (activeBounds.maxBytes - activeBounds.minBytes)) * 100
       : 100;
 
-  const qualityMeta = getQualityMeta(solved.params.jpegQuality, t);
+  const qualityMeta = getQualityMeta(
+    solved.params.jpegQuality,
+    t,
+    previewStats?.codecKind,
+    previewStats?.bitsPerComponent,
+  );
   const progressText = compressProgress
     ? compressProgress.stage === 'preparing'
       ? t('compress.stagePreparing')
@@ -633,11 +671,17 @@ export const CompressMode: React.FC<CompressModeProps> = ({
       : 35;
 
   const showImageSwitcher = strategy === 'images' && analysis !== null && analysis.images.length > 1;
-  const effectiveScalePercent = Math.round(
-    (strategy === 'rasterize'
-      ? Math.min(1, solved.params.rasterDpiScale / 1.8)
-      : solved.params.imageScale) * 100,
-  );
+  const effectiveScalePercent = previewStats
+    ? Math.round((previewStats.outputWidth / Math.max(1, previewStats.originalWidth)) * 100)
+    : Math.round(
+        (strategy === 'rasterize'
+          ? Math.min(1, solved.params.rasterDpiScale / 2.0)
+          : solved.params.imageScale) * 100,
+      );
+  const codecDisplayLabel =
+    previewStats?.codecKind === 'flate-gray'
+      ? t('compress.codecLineArt', { bpc: previewStats.bitsPerComponent })
+      : t('compress.codecJpeg', { q: Math.round(solved.params.jpegQuality * 100) });
 
   return (
     <section
@@ -785,6 +829,22 @@ export const CompressMode: React.FC<CompressModeProps> = ({
                       : t('compress.noImagesBadge')}
                   </span>
                 </div>
+                {analysis.structuralSavedBytes >= 4096 && (
+                  <div className="mt-1.5">
+                    <span
+                      className="font-mono-tabular inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                      style={{
+                        color: 'var(--success)',
+                        backgroundColor: 'var(--success-soft)',
+                        borderColor: 'var(--success-border)',
+                      }}
+                    >
+                      {t('compress.structuralSaved', {
+                        saved: formatBytes(analysis.structuralSavedBytes, locale),
+                      })}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -992,10 +1052,10 @@ export const CompressMode: React.FC<CompressModeProps> = ({
                   <div className="grid grid-cols-3 gap-2">
                     <div className="flex flex-col justify-between">
                       <p className="text-[11px] leading-tight text-[var(--ink-secondary)]">
-                        {t('compress.paramQuality')}
+                        {t('compress.paramCodec')}
                       </p>
-                      <p className="font-mono-tabular mt-1 text-sm font-semibold text-[var(--ink-primary)]">
-                        {Math.round(solved.params.jpegQuality * 100)}%
+                      <p className="font-mono-tabular mt-1 text-xs font-semibold leading-5 text-[var(--ink-primary)] sm:text-sm">
+                        {codecDisplayLabel}
                       </p>
                     </div>
                     <div className="flex flex-col justify-between">
